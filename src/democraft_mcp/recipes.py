@@ -25,13 +25,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import grid_macros
+from . import grid_macros, paths
 from .texture_demo import godot_prop, godot_prop_ai
 from .vba_demo import TABLE_NOTE
 from .windows import SolidCraftLiveClient, VectorCraftLiveClient, open_file_in_gui
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
-UPSTREAM = Path(os.getenv("DEMOCRAFT_UPSTREAM", r"D:\Dev\repos\_upstream"))
+UPSTREAM = Path(os.getenv("DEMOCRAFT_UPSTREAM") or paths.FLEET_ROOT / "_upstream")
 BIG = 2_000_000  # stdout kept for parsing; trimmed again before it is stored
 
 
@@ -2015,7 +2015,7 @@ def git_log_recent(ctx: RunCtx) -> dict | None:
 def git_pr_list_fleet(ctx: RunCtx) -> dict | None:
     """GitCraft Demo 3: Fleet pull request discovery and repository audit."""
     res_pr = ctx.do(["pr-list", "--repo", "sandraschi/democraft-mcp", "--limit", "5", "--json"])
-    res_fleet = ctx.do(["fleet-dirty", "--root", str(Path(r"D:\Dev\repos")), "--json"])
+    res_fleet = ctx.do(["fleet-dirty", "--root", str(paths.FLEET_ROOT), "--json"])
 
     pr_status = "unknown"
     clean_count = 0
@@ -3055,6 +3055,330 @@ def money_stripe_reconcile_sim(ctx: RunCtx) -> dict | None:
     return None
 
 
+# --------------------------------------------------------------------------- own crafts
+
+
+def _wav_stats(path: Path) -> dict:
+    """Peak, RMS and duration measured from the 16-bit PCM samples of a WAV."""
+    import array
+    import wave
+
+    with wave.open(str(path), "rb") as w:
+        rate, chans, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
+        raw = w.readframes(w.getnframes())
+    if width != 2:
+        raise ValueError(f"expected 16-bit PCM, got {width * 8}-bit")
+    samples = array.array("h")
+    samples.frombytes(raw)
+    peak = max((abs(s) for s in samples), default=0)
+    rms = math.sqrt(sum(s * s for s in samples) / len(samples)) if samples else 0.0
+
+    def db(v: float) -> float:
+        return round(20 * math.log10(v / 32768), 2) if v > 0 else float("-inf")
+
+    return {
+        "rate": rate,
+        "channels": chans,
+        "frames": len(samples) // chans,
+        "seconds": round(len(samples) / chans / rate, 3),
+        "peak_dbfs": db(peak),
+        "rms_dbfs": db(rms),
+        "peak": peak,
+        "samples": samples,
+        "step": chans,
+    }
+
+
+def _waveform_svg(stats: dict, title: str) -> str:
+    """Min/max envelope of the rendered samples, 600 columns."""
+    samples, step = stats["samples"], stats["step"]
+    mono = samples[::step]
+    cols = 600
+    per = max(1, len(mono) // cols)
+    top, bottom = [], []
+    for i in range(cols):
+        chunk = mono[i * per : (i + 1) * per]
+        if not chunk:
+            break
+        top.append(70 - 60 * max(chunk) / 32768)
+        bottom.append(70 - 60 * min(chunk) / 32768)
+    pts = [f"{i},{y:.1f}" for i, y in enumerate(top)]
+    pts += [f"{i},{y:.1f}" for i, y in reversed(list(enumerate(bottom)))]
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" width="600" height="140">'
+        '<rect width="600" height="140" fill="#111"/>'
+        '<line x1="0" y1="70" x2="600" y2="70" stroke="#444"/>'
+        f'<polygon points="{" ".join(pts)}" fill="#5cc8ff"/>'
+        f'<text x="8" y="14" fill="#ddd" font-family="sans-serif" font-size="11">{title}</text>'
+        "</svg>"
+    )
+
+
+def synth_acid_render(ctx: RunCtx) -> dict | None:
+    """SynthCraft Demo 1: render the active patch to WAV, then measure the file."""
+    wav = ctx.run_dir / "render.wav"
+    res_patches = ctx.do(["list-patches", "--json"], keep_stdout=BIG)
+    res_render = ctx.do(["render-wav", "--path", str(wav), "--duration-ms", "2000", "--json"])
+    res_spec = ctx.do(["analyze-spectrum", "--duration-ms", "300", "--json"])
+    if not res_render.get("success") or not wav.is_file():
+        return {
+            "success": False,
+            "message": "SynthCraft did not write the WAV file",
+            "error_type": "render_failed",
+            "stderr": res_render.get("stderr", ""),
+        }
+    stats = _wav_stats(wav)
+    if stats["peak"] == 0:
+        return {
+            "success": False,
+            "message": "The rendered WAV is digital silence",
+            "error_type": "silent_render",
+        }
+    try:
+        spec = json.loads(res_spec.get("stdout") or "{}")
+    except ValueError:
+        spec = {}
+    try:
+        patches = json.loads(res_patches.get("stdout") or "[]")
+    except ValueError:
+        patches = []
+    if isinstance(patches, dict):
+        patches = patches.get("patches", [])
+    patch_count = len(patches) if isinstance(patches, list) else 0
+    _trim(res_patches)
+    (ctx.run_dir / "waveform.svg").write_text(
+        _waveform_svg(stats, f"render.wav  {stats['seconds']} s  peak {stats['peak_dbfs']} dBFS"),
+        encoding="utf-8",
+    )
+    report = [
+        "# SynthCraft render report",
+        "",
+        "Every number below is read from the WAV file or from the engine's own JSON.",
+        "",
+        "## render.wav (measured from the samples)",
+        f"- Duration: {stats['seconds']} s at {stats['rate']} Hz, {stats['channels']} channel(s)",
+        f"- Peak: {stats['peak_dbfs']} dBFS, RMS: {stats['rms_dbfs']} dBFS",
+        f"- File size: {wav.stat().st_size} bytes",
+        "",
+        "## Engine spectrum analysis (300 ms)",
+        f"- Patch: `{spec.get('patch_id', '?')}`",
+        f"- Estimated pitch: {spec.get('estimated_pitch_hz', '?')} Hz",
+        f"- Engine RMS / peak: {spec.get('rms_dbfs', '?')} / {spec.get('peak_dbfs', '?')} dBFS",
+        "",
+        f"Patches available: {patch_count}",
+    ]
+    (ctx.run_dir / "render-report.md").write_text("\n".join(report), encoding="utf-8")
+    return None
+
+
+def organ_temperament_compare(ctx: RunCtx) -> dict | None:
+    """OrganCraft Demo 1: three tuning systems, as the engine computes them."""
+    names = ("equal", "werckmeister", "just")
+    tables: dict[str, list[float]] = {}
+    for name in names:
+        res = ctx.do(["temperament", name, "--a4", "440"])
+        try:
+            cents = json.loads(res.get("stdout") or "{}")["cents_above_c"]
+        except (ValueError, KeyError):
+            return {
+                "success": False,
+                "message": f"OrganCraft returned no temperament table for {name}",
+                "error_type": "bad_output",
+                "stderr": res.get("stderr", ""),
+            }
+        if len(cents) != 12:
+            return {
+                "success": False,
+                "message": f"{name}: expected 12 pitch classes, got {len(cents)}",
+                "error_type": "bad_output",
+            }
+        tables[name] = [float(c) for c in cents]
+    res_presets = ctx.do(["presets"])
+    try:
+        presets = json.loads(res_presets.get("stdout") or "[]")
+    except ValueError:
+        presets = []
+    equal = tables["equal"]
+    dev = {n: [round(c - e, 1) for c, e in zip(tables[n], equal, strict=True)] for n in names}
+    if all(abs(d) < 0.01 for d in dev["werckmeister"]):
+        return {
+            "success": False,
+            "message": "Werckmeister came back identical to equal temperament",
+            "error_type": "bad_output",
+        }
+    notes = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B")
+    colors = {"equal": "#888", "werckmeister": "#5cc8ff", "just": "#ffb454"}
+    bars = []
+    for i, note in enumerate(notes):
+        x = 40 + i * 46
+        for k, name in enumerate(names):
+            d = max(-40.0, min(40.0, dev[name][i]))
+            y = 100 - (d * 1.5 if d > 0 else 0)
+            h = abs(d) * 1.5
+            bars.append(
+                f'<rect x="{x + k * 13}" y="{y:.1f}" width="11" height="{h:.1f}" '
+                f'fill="{colors[name]}"/>'
+            )
+        bars.append(
+            f'<text x="{x + 8}" y="196" fill="#ddd" font-size="11" '
+            f'font-family="sans-serif">{note}</text>'
+        )
+    legend = "".join(
+        f'<text x="{40 + i * 120}" y="16" fill="{colors[n]}" font-size="12" '
+        f'font-family="sans-serif">{n}</text>'
+        for i, n in enumerate(names)
+    )
+    (ctx.run_dir / "temperament-deviation.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 210" width="600" height="210">'
+        '<rect width="600" height="210" fill="#111"/>'
+        '<line x1="30" y1="100" x2="590" y2="100" stroke="#555"/>'
+        + legend
+        + "".join(bars)
+        + "</svg>",
+        encoding="utf-8",
+    )
+    lines = [
+        "# OrganCraft temperament comparison (A4 = 440 Hz)",
+        "",
+        "Cents above C from the engine, then each system's distance from equal temperament.",
+        "",
+        "| Note | Equal | Werckmeister | (dev) | Just | (dev) |",
+        "|---|---|---|---|---|---|",
+    ]
+    for i, note in enumerate(notes):
+        w, j = tables["werckmeister"][i], tables["just"][i]
+        lines.append(
+            f"| {note} | {equal[i]:.1f} | {w:.1f} | {dev['werckmeister'][i]:+.1f} "
+            f"| {j:.1f} | {dev['just'][i]:+.1f} |"
+        )
+    lines += ["", f"Built-in instrument presets listed by the engine: {len(presets)}"]
+    (ctx.run_dir / "temperament-report.md").write_text("\n".join(lines), encoding="utf-8")
+    return None
+
+
+def game_forge_and_export(ctx: RunCtx) -> dict | None:
+    """GameCraft Demo 1: spec -> Godot game (lint, trace) -> .glb, plus the catalog."""
+    root = ctx.cli.resolve().parents[2]
+    spec = root / "tests" / "fixtures" / "night_forest_spec.json"
+    if not spec.is_file():
+        return _missing("GameCraft checkout (tests/fixtures/night_forest_spec.json)", root)
+    # The catalog is read first: `list` roots itself at a depot it finds in the cwd,
+    # and the run folder is about to get one of its own.
+    res_list = ctx.do(["list", "--json"], keep_stdout=BIG)
+    try:
+        catalog = json.loads(res_list.get("stdout") or "[]")
+    except ValueError:
+        catalog = []
+    _trim(res_list)
+    if not catalog:
+        return {
+            "success": False,
+            "message": "GameCraft's catalog came back empty "
+            f"(exit {res_list.get('returncode')}, {len(res_list.get('stdout') or '')} bytes, "
+            f"{res_list.get('error', '')})",
+            "error_type": "empty_catalog",
+            "stderr": res_list.get("stderr", ""),
+        }
+    res_new = ctx.do(["new", "--from-spec", str(spec), "--out", str(ctx.run_dir)])
+    games = sorted((ctx.run_dir / "depot" / "games").glob("*/main.tscn"))
+    if not res_new.get("success") or not games:
+        return {
+            "success": False,
+            "message": "GameCraft did not generate a game from the spec",
+            "error_type": "forge_failed",
+            "stderr": res_new.get("stderr", ""),
+        }
+    scene = games[0]
+    glb = ctx.run_dir / f"{scene.parent.name}.glb"
+    res_glb = ctx.do(["gltf", str(scene), "--out", str(glb)])
+    if not res_glb.get("success") or not glb.is_file() or glb.read_bytes()[:4] != b"glTF":
+        return {
+            "success": False,
+            "message": "The exported file is not a binary glTF",
+            "error_type": "export_failed",
+            "stderr": res_glb.get("stderr", ""),
+        }
+    kinds: dict[str, int] = {}
+    for row in catalog if isinstance(catalog, list) else []:
+        kinds[row.get("kind", "?")] = kinds.get(row.get("kind", "?"), 0) + 1
+    lint = ctx.run_dir / "depot" / "games" / scene.parent.name / "lint.json"
+    lint_text = lint.read_text(encoding="utf-8").strip() if lint.is_file() else "(no lint.json)"
+    report = [
+        "# GameCraft forge report",
+        "",
+        f"- Spec: `{spec.name}`",
+        f"- Engine said: {(res_new.get('stdout') or '').strip()[:200]}",
+        f"- Scene lint: `{lint_text[:120]}`",
+        f"- Exported `{glb.name}`: {glb.stat().st_size} bytes, glTF magic verified",
+        f"- Engine: {(res_glb.get('stdout') or '').strip().split('.glb: ', 1)[-1]}",
+        f"- Games in the catalog: {sum(kinds.values())} "
+        + ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())),
+    ]
+    (ctx.run_dir / "forge-report.md").write_text("\n".join(report), encoding="utf-8")
+    return None
+
+
+def dj_camelot_wheel(ctx: RunCtx) -> dict | None:
+    """DJCraft Demo 1: ask the engine for the whole Camelot wheel and check it independently."""
+    keys = [f"{n}{L}" for L in "AB" for n in range(1, 13)]
+
+    def expected(key: str) -> set[str]:
+        n, letter = int(key[:-1]), key[-1]
+        up, down = n % 12 + 1, (n - 2) % 12 + 1
+        other = "B" if letter == "A" else "A"
+        return {key, f"{n}{other}", f"{up}{letter}", f"{down}{letter}"}
+
+    rows = []
+    for key in keys:
+        res = ctx.do(["camelot", key, key])
+        try:
+            got = set(json.loads(res.get("stdout") or "{}")["compatible_with_a"])
+        except (ValueError, KeyError):
+            return {
+                "success": False,
+                "message": f"djcraft-cli camelot returned no neighbours for {key}",
+                "error_type": "bad_output",
+                "stderr": res.get("stderr", ""),
+            }
+        rows.append((key, got, expected(key)))
+    wrong = [(k, sorted(g ^ e)) for k, g, e in rows if g != e]
+    res_t = ctx.do(["transition"])
+    try:
+        plan = json.loads(res_t.get("stdout") or "{}")
+    except ValueError:
+        plan = {}
+    lines = [
+        "# DJCraft Camelot wheel check",
+        "",
+        "The engine was asked for the neighbours of all 24 keys. Each answer was compared "
+        "with the textbook rule (same number other letter, or number +/-1 same letter).",
+        "",
+        f"- Keys checked: {len(rows)}",
+        f"- Disagreements: {len(wrong)}" + (f" {wrong[:5]}" if wrong else ""),
+        "",
+        "| Key | Compatible with |",
+        "|---|---|",
+    ]
+    for key, got, _ in rows:
+        lines.append(f"| {key} | {', '.join(sorted(got, key=lambda k: (int(k[:-1]), k[-1])))} |")
+    lines += [
+        "",
+        "## Sample transition plan (built-in sample decks, not your library)",
+        f"- {plan.get('from_track', '?')} ({plan.get('from_bpm', '?')} BPM) to "
+        f"{plan.get('to_track', '?')} ({plan.get('to_bpm', '?')} BPM)",
+        f"- Harmonic: {plan.get('harmonic_compatible', '?')}, "
+        f"recommended {plan.get('recommended_transition_bars', '?')} bars",
+    ]
+    (ctx.run_dir / "camelot-report.md").write_text("\n".join(lines), encoding="utf-8")
+    if wrong:
+        return {
+            "success": False,
+            "message": f"{len(wrong)} of 24 Camelot keys disagree with the wheel rule",
+            "error_type": "wrong_result",
+        }
+    return None
+
+
 RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
     ("design", "print-spread"): design_print_spread,
     ("design", "fleet-poster-a2"): design_fleet_poster_a2,
@@ -3104,4 +3428,8 @@ RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
     ("money", "ledger-reconcile"): money_ledger_reconcile,
     ("money", "stripe-reconcile-sim"): money_stripe_reconcile_sim,
     ("app", "scaffold-smoke"): app_scaffold_smoke,
+    ("dj", "camelot-wheel"): dj_camelot_wheel,
+    ("synth", "acid-render"): synth_acid_render,
+    ("organ", "temperament-compare"): organ_temperament_compare,
+    ("game", "forge-and-export"): game_forge_and_export,
 }

@@ -6,10 +6,10 @@ N/A rationale applies.
 ## Loop
 
 ```powershell
-C:\Users\sandr\.local\bin\uv.exe sync --extra dev
-C:\Users\sandr\.local\bin\uv.exe run pytest -q
-C:\Users\sandr\.local\bin\uv.exe run ruff check .; C:\Users\sandr\.local\bin\uv.exe run ruff format --check .
-cd webapp; C:\Users\sandr\.bun\bin\bun.exe install; C:\Users\sandr\.bun\bin\bun.exe run check; C:\Users\sandr\.bun\bin\bun.exe run build
+uv sync --extra dev
+uv run pytest -q
+uv run ruff check .; uv run ruff format --check .
+cd webapp; bun install; bun run check; bun run build
 ```
 
 Or `just ci` (lint + test + web-check + web-build).

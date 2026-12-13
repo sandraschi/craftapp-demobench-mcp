@@ -34,7 +34,6 @@ webapp ships dark, no keys or local paths in frame.
 Start the app first (`start.bat`, or backend on `:11246` and Vite on `:11245`), then:
 
 ```powershell
-$env:PATH = "C:\Users\sandr\.bun\bin;$env:PATH"
 cd webapp
 bunx playwright screenshot --viewport-size="1280,720" --wait-for-timeout=3500 `
   "http://127.0.0.1:11245/" ..\docs\screenshots\dashboard.png

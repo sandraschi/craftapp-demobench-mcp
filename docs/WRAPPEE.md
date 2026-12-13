@@ -47,6 +47,12 @@ command catalog, an MCP server). democraft treats them exactly like the core app
 | App | Does | Local alternative to | Maker | CLI |
 |---|---|---|---|---|
 | SolidCraft | Parametric 3D CAD: sketches, feature timeline, parameters, assemblies, STEP/3MF/STL, renders | Autodesk Fusion | Tangency Labs ([source](https://github.com/tangency-labs/solidcraft), MIT OR Apache-2.0) | `C:\Program Files\SolidCraft\solidcraft-cli.exe` |
+| DJCraft | DJ console: Camelot harmonic mixing, decks, crates, set lists | Rekordbox / Traktor | sandraschi | `djcraft-cli` from a repo build |
+| SynthCraft | Modular synth: patches, offline WAV render, spectrum analysis | VCV Rack | sandraschi | `synthcraft-mcp` (CLI and MCP in one binary) |
+| OrganCraft | Pipe organ: ODF consoles, temperaments, presets, MIDI play | Hauptwerk / GrandOrgue | sandraschi | `organcraft-mcp` (CLI and MCP in one binary) |
+| GameCraft | Game forge: spec to linted Godot game, catalog, glTF export | GDevelop | sandraschi | `gamecraft-cli` from a repo build |
+
+The sandraschi members are found next to democraft in the same folder of repos (set `DEMOCRAFT_REPOS` to point elsewhere) and are built with `cargo build --release`.
 
 SolidCraft updates itself in place; expect its version to move between runs.
 

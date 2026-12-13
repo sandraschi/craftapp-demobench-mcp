@@ -25,7 +25,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import __version__, recipes, texture_demo
+from . import __version__, paths, recipes, texture_demo
 from .compat import probe_version
 from .windows import (
     CADCraftLiveClient,
@@ -147,10 +147,9 @@ def _model_tag(model: str) -> str:
 
 
 FREECADCMD = Path(
-    os.getenv(
-        "DEMOCRAFT_FREECADCMD",
-        r"D:\Dev\repos\FreeCAD\FreeCAD_1.1.1-Windows-x86_64-py311\bin\freecadcmd.exe",
-    )
+    os.getenv("DEMOCRAFT_FREECADCMD")
+    or shutil.which("freecadcmd")
+    or paths.FLEET_ROOT / "FreeCAD" / "bin" / "freecadcmd.exe"
 )
 FREECAD_REST = os.getenv("DEMOCRAFT_FREECAD_REST", "http://127.0.0.1:10944/api/v1/control/tool")
 
@@ -517,7 +516,7 @@ class CraftApp:
         pf = PROGRAM_FILES / self.name / self.cli
         if pf.is_file():
             return pf
-        repo_base = Path(r"D:\Dev\repos")
+        repo_base = paths.FLEET_ROOT
         for folder in (self.name.lower(), self.key, f"{self.key}craft"):
             v_exe = repo_base / folder / ".venv" / "Scripts" / self.cli
             if v_exe.is_file():
@@ -1521,21 +1520,84 @@ APPS: tuple[CraftApp, ...] = (
         "dj",
         "DJCraft",
         "djcraft-cli.exe",
-        "DJ performance console, stems, beatgrid sync, controller mappings.",
+        "DJ console: Camelot harmonic mixing, decks, crates, set lists, controller mappings.",
         (
             Demo(
-                "beatgrid-sync",
-                "Demo 1: Harmonic mix analysis and stems separation",
-                "Performs 4-stem waveform isolation, tempo locking, and harmonic key matching "
-                "across two tracks.",
+                "camelot-wheel",
+                "Demo 1: Camelot wheel, checked against the rule",
+                "Asks the engine for the harmonic neighbours of all 24 keys and compares each "
+                "answer with the textbook wheel rule, then prints a sample transition plan. "
+                "No AI step.",
                 "",
                 "cli",
                 live=True,
-                added="2026-11-04",
+                added="2026-12-13",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
+    ),
+    CraftApp(
+        "synth",
+        "SynthCraft",
+        "synthcraft-mcp.exe",
+        "Modular synthesizer: patches, offline WAV render, spectrum analysis.",
+        (
+            Demo(
+                "acid-render",
+                "Demo 1: Render a patch to WAV and measure the file",
+                "Renders the active patch to a 16-bit WAV, then measures the file itself "
+                "(peak, RMS, duration) and plots its waveform. Nothing is estimated. No AI step.",
+                "",
+                "cli",
+                live=True,
+                added="2026-12-13",
+            ),
+        ),
+        family="community",
+        maker="sandraschi",
+    ),
+    CraftApp(
+        "organ",
+        "OrganCraft",
+        "organcraft-mcp.exe",
+        "Pipe organ instrument: ODF consoles, temperaments, presets, MIDI play.",
+        (
+            Demo(
+                "temperament-compare",
+                "Demo 1: Tuning systems side by side",
+                "Asks the engine for equal, Werckmeister and just temperament tables and "
+                "charts how far each pitch class sits from equal temperament, in cents. "
+                "No AI step.",
+                "",
+                "cli",
+                live=True,
+                added="2026-12-13",
+            ),
+        ),
+        family="community",
+        maker="sandraschi",
+    ),
+    CraftApp(
+        "game",
+        "GameCraft",
+        "gamecraft-cli.exe",
+        "Game forge: a spec becomes a linted, traced Godot game; glTF export; catalog.",
+        (
+            Demo(
+                "forge-and-export",
+                "Demo 1: Spec to Godot game to glTF",
+                "Compiles a game spec (no model involved) into a Godot project with scene, "
+                "autoplay trace, lint and thumbnail, exports its scene to a .glb and reads "
+                "the catalog of every game. No AI step.",
+                "",
+                "cli",
+                live=True,
+                added="2026-12-13",
+            ),
+        ),
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "mod",
@@ -1961,11 +2023,38 @@ HERO: dict[str, dict[str, object]] = {
     },
     "dj": {
         "clone_of": "Pioneer Rekordbox / Serato DJ Pro / Traktor",
-        "description": "Digital DJ workstation with 4-channel mixing, stem isolation, "
-        "beatgrid analysis, and Three.js hardware views.",
+        "description": "DJ console with decks, crates, set lists, Camelot harmonic mixing "
+        "and controller mappings.",
         "gaps": (
             "Real-time DVS vinyl timecode input requires low-latency ASIO hardware",
             "Direct streaming to online radio servers requires Icecast endpoint configuration",
+        ),
+    },
+    "synth": {
+        "clone_of": "VCV Rack / Bitwig The Grid",
+        "description": "Modular synthesizer with patches, a built-in sample bank, offline WAV "
+        "render and spectrum analysis. CLI and MCP server are one binary.",
+        "gaps": (
+            "render-wav writes mono 16-bit 48 kHz files only",
+            "render-wav has no patch selector; it renders the active patch",
+        ),
+    },
+    "organ": {
+        "clone_of": "Hauptwerk / GrandOrgue",
+        "description": "Pipe organ instrument: ODF consoles, temperaments, built-in presets "
+        "and MIDI play. CLI and MCP server are one binary.",
+        "gaps": (
+            "Only two built-in presets; real sample sets must be supplied by the user",
+            "The temperament demo reports tuning tables, it does not render audio",
+        ),
+    },
+    "game": {
+        "clone_of": "GDevelop / Godot game templates",
+        "description": "Game forge: a spec becomes a linted Godot project with an autoplay "
+        "trace, plus a catalog of Godot, three.js and Bevy games and glTF export.",
+        "gaps": (
+            "glTF export covers scene geometry only, not scripts or gameplay",
+            "The forge demo checks lint and a recorded trace; it does not launch Godot",
         ),
     },
     "mod": {
@@ -2116,6 +2205,7 @@ def cli_run(
     """
     started = time.time()
     try:
+        Path(cwd).mkdir(parents=True, exist_ok=True)
         p = subprocess.run(
             [str(exe), *argv],
             cwd=str(cwd),

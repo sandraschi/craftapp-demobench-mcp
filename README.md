@@ -27,8 +27,9 @@ lighting), PhotoCraft (Photoshop), VectorCraft (Illustrator).
 
 Plus **ArtCraft community projects**, built by other makers to the same conventions
 (headless CLI, JSON command catalog, MCP server). The first is **SolidCraft** by Tangency Labs,
-parametric 3D CAD in the spirit of Autodesk Fusion. More will follow; the registry models them
-as `family = "community"`.
+parametric 3D CAD in the spirit of Autodesk Fusion. The maintainer's own DJCraft, SynthCraft,
+OrganCraft and GameCraft are community members too, each with a demo that measures real output.
+The registry models them as `family = "community"`.
 
 Nothing is bundled. Install the apps you care about from <https://getartcraft.com>; this repo
 is the control surface and the demo bench. What each app is, and where it lives:

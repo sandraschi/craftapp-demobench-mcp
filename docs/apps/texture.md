@@ -15,7 +15,7 @@ reports the surfaces and texture slots Godot filled. No AI step.
 Output: `godot-report.md`, `prop.tcraft`, `prop.png`, and a `godot/` folder that opens as
 a Godot project (`prop.glb`, `textures/`).
 
-Needs Godot 4.x at `C:\Users\sandr\.local\bin\godot.exe` or `DEMOCRAFT_GODOT`. Without
+Needs Godot 4.x on PATH (or `DEMOCRAFT_GODOT` pointing at the executable). Without
 it the demo still exports and the report says the import check was skipped.
 
 ### material-pick: the model picks mesh and material

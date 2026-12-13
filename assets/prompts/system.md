@@ -195,8 +195,8 @@ never assumed command ids.
 
 MCP client configs (stdio, stateless - no proxy needed, no DB). Claude
 Desktop: {"mcpServers": {"democraft": {"command": "uv", "args": ["run",
-"python", "-m", "democraft_mcp.mcp_stdio"], "cwd": "D:\\Dev\\repos\\
-democraft-mcp"}}}. Same shape for Cursor/Antigravity/opencode MCP config;
+"python", "-m", "democraft_mcp.mcp_stdio"], "cwd": "<path to your
+democraft-mcp checkout>"}}}. Same shape for Cursor/Antigravity/opencode MCP config;
 prefix the key with _ to disable (fleet convention). Env overrides live in
 the client config env block: DEMOCRAFT_MODEL, DEMOCRAFT_OUTBOX,
 DEMOCRAFT_PREFAB_APPS=0 for headless CI.

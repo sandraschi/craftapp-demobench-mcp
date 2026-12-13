@@ -54,7 +54,7 @@ AI_PROMPT = (
     + ", ".join(AI_MATERIALS)
     + '. Return JSON only: {{"mesh": str, "material": str, "why": str}}. No prose.'
 )
-GODOT = Path(os.getenv("DEMOCRAFT_GODOT", r"C:\Users\sandr\.local\bin\godot.exe"))
+GODOT = Path(os.getenv("DEMOCRAFT_GODOT") or shutil.which("godot") or "godot")
 TEX_SIZE = 1024
 
 PROJECT_GODOT = """config_version=5
