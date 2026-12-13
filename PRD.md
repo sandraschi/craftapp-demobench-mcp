@@ -84,21 +84,39 @@ Out of scope:
 | Spike: drive a Craft app's window (see section 8) | 2 days | Decide the approach before building a stepper |
 | Hands-in "stepper" UX over real window actions | 4 to 6 days | Only after the spike succeeds |
 
-## 8. Open question: showing the Craft app GUI in a demo
+## 8. Showing the Craft app GUI in a demo
 
 Today a Hands-in demo brings the app window to the front while the CLI does the work. Showing
 the app's own GUI performing the steps ("full stepper") has three candidate routes:
 
-1. **In-app control port.** Some apps already expose one (OrganCraft's MCP can attach to the open
-   window with `--connect PORT`). Cheapest and most reliable, but each app must support it.
-2. **UI Automation (pywinauto).** Works only if the app exposes an accessibility tree. egui apps
-   can (through AccessKit) but this must be tested per app; canvas-drawn controls without labels
-   cannot be targeted reliably. Fragile across updates.
+1. **In-app control port.** The running app listens on 127.0.0.1 and takes one JSON line per
+   command, answering with one JSON line. OrganCraft does this (`--control PORT`, and its MCP
+   attaches with `--connect PORT`). Commands run through the same code path as the person's
+   clicks, so it is deterministic and survives UI changes. Each app must implement it. A source
+   scan (2026-12-13) found control-port style listeners in about 21 repos (aicraft, appcraft,
+   codercraft, craft-deck, databasecraft, devcraft, djcraft, gamecraft, giscraft, makercraft,
+   modcraft, moneycraft, organcraft, robotcraft, smbcraft, speechcraft, tethercraft,
+   travelcraft, vmcraft, writercraft); the scan is a text match, so each still needs a real check.
+2. **UI Automation (pywinauto).** Works if the app exposes an accessibility tree.
 3. **Screenshots plus computer use.** Works on any window, slower and less deterministic.
 
-Decision rule: run a one-hour spike with route 2 on one running Craft app (list the window's
-element tree). If it exposes named controls, build on it; otherwise prefer route 1 and ask the
-app makers for control ports.
+### Spike result (2026-12-13, DevCraft)
+
+Route 2 works. On a running DevCraft window UIA exposed 313 elements (263 named): 34 buttons,
+4 edit fields, 1 combo box, 16 hyperlinks and the menu bar. Invoking the Dark/Light button
+toggled the theme and invoking it again restored it. Findings that shape the build:
+
+- `automation_id` is empty everywhere, so controls are found by visible text. Labels mix German
+  and English, so lookups must tolerate both.
+- The window must not be minimized; egui does not redraw while minimized.
+- Not every control offers an invoke pattern (27 of 34 buttons did).
+- AccessKit comes with eframe's default features: 91 of 101 eframe repos compile it in. Ten do
+  not, because they set `default-features = false` without the `accesskit` feature: craft-showcase,
+  djcraft, lifeboatcraft, magpiecraft, makercraft, modcraft, patterncraft, sportscraft,
+  travelcraft, writercraft. A Cargo.lock scan shows what is compiled in, not what is installed.
+
+Decision: use route 2 as the generic GUI stepper and route 1 where an app has a control port.
+Enable `accesskit` in the ten apps above before they are offered a GUI demo.
 
 ## 9. Success criteria
 
