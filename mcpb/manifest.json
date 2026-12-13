@@ -1,12 +1,12 @@
 {
   "manifest_version": "0.2",
-  "name": "democraft-mcp",
+  "name": "craftapp-demobench-mcp",
   "version": "0.3.0b1",
-  "description": "Demo fleet for the ArtCraft family (13 apps): real headless CLI runs, a job engine with provenance, a Depot of every run, and hands-in playback. Ships no engines - install the apps from getartcraft.com first.",
+  "description": "Demo bench for the Craft app family (about 40 apps, community members included): real headless CLI runs, a job engine with provenance, a Depot of every run, and hands-in playback. Ships no engines - install the apps from getartcraft.com first.",
   "author": { "name": "Sandra Schipal" },
   "repository": {
     "type": "git",
-    "url": "https://github.com/sandraschi/democraft-mcp"
+    "url": "https://github.com/sandraschi/craftapp-demobench-mcp"
   },
   "server": {
     "type": "python",

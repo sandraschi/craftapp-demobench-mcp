@@ -1,10 +1,10 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-One-line installer for democraft-mcp.
+One-line installer for craftapp-demobench-mcp.
 
 .DESCRIPTION
-  irm https://raw.githubusercontent.com/sandraschi/democraft-mcp/main/install.ps1 | iex
+  irm https://raw.githubusercontent.com/sandraschi/craftapp-demobench-mcp/main/install.ps1 | iex
 
 Thin bootstrap: the logic lives at sandraschi/fleet-install so there is one copy to
 maintain instead of one per repo. It detects every AI client (Claude Desktop, Cursor,
@@ -41,7 +41,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$repoName = 'democraft-mcp'
+$repoName = 'craftapp-demobench-mcp'
 $installerUrl = 'https://raw.githubusercontent.com/sandraschi/fleet-install/main/install-fleet-mcp.ps1'
 $writerUrl = 'https://raw.githubusercontent.com/sandraschi/fleet-install/main/install-mcp-clients.ps1'
 

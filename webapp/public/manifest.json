@@ -1,6 +1,6 @@
 {
-	"name": "DemoCraft Arcade",
-	"short_name": "DemoCraft",
+	"name": "craftapp-demobench",
+	"short_name": "demobench",
 	"description": "Demo fleet for the ArtCraft family: Craft Anything, SolidCraft, TextureCraft, and clean-room recipes.",
 	"start_url": "/",
 	"display": "standalone",

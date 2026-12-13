@@ -1,4 +1,4 @@
-# democraft-mcp - llms.txt
+# craftapp-demobench-mcp - llms.txt
 
 Demo fleet for the 13 ArtCraft apps. One MCP portmanteau (`craft`), one webapp page
 per app, every demo a real headless CLI run plus an optional local Ollama step.

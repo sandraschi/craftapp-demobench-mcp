@@ -1,5 +1,13 @@
 # CHANGELOG.md
 
+## Unreleased (2026-12-13, rename and members)
+
+- **Renamed to craftapp-demobench-mcp** (product, repo, package metadata, docs, webapp titles). The Python module stays `democraft_mcp`, env vars stay `DEMOCRAFT_*`, the `democraft://` resource URI and the `democraft-expert` skill are unchanged, so existing configs keep working.
+- **New community members**: DJCraft (`camelot-wheel`), SynthCraft (`acid-render`), OrganCraft (`temperament-compare`), GameCraft (`forge-and-export`), each measuring real engine output. DJCraft's old `beatgrid-sync` demo, which claimed unverified stem separation, is replaced.
+- **Portable paths**: new `paths.py` (`DEMOCRAFT_REPOS`) replaces hardcoded fleet and user paths; `cli_run` creates its working folder.
+- **Docs**: plain-words README opening and glossary, PRD.md, a Help page that explains what the app is and what MOCK and Hands-in mean.
+- SplatCraft `recolor-grey` demo and `install_dir` for apps whose folder name differs from the display name.
+
 ## Unreleased (2026-11-05, BookCraft)
 
 - **BookCraft joins the fleet**: Registered `book` (`bookcraft`, a Calibre/Readly alternative) with 4 demos plus the automatic capability map. Read-only Calibre access: search, record inspection with real format files, an `ebook-convert` TXT/PDF roundtrip, full-text finds with an engine receipt, and saved-HTML ingest with no browser or token.

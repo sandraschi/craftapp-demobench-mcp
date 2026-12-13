@@ -1,4 +1,4 @@
-# CLAUDE.md - democraft-mcp
+# CLAUDE.md - craftapp-demobench-mcp
 
 Demo fleet for the 13 ArtCraft apps + IncaCraft (proposed). See `AGENTS.md` (fleet chain) +
 `docs/ONBOARDING.md` (wrappees). Key files: `src/democraft_mcp/crafts.py`

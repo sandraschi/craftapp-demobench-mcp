@@ -1,5 +1,5 @@
 @{
-    Name         = 'democraft-mcp'
+    Name         = 'craftapp-demobench-mcp'
     BackendPort  = 11246
     FrontendPort = 11245
     HealthPath   = '/api/health'

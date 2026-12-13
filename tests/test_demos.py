@@ -1,4 +1,4 @@
-"""democraft-mcp tests: registry integrity, runners, API. All green, no mocks."""
+"""craftapp-demobench-mcp tests: registry integrity, runners, API. All green, no mocks."""
 
 from __future__ import annotations
 

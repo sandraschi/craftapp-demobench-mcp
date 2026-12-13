@@ -1,4 +1,4 @@
-# democraft-mcp - AGENTS.md
+# craftapp-demobench-mcp - AGENTS.md
 
 Thin override; fleet rules in `D:\Dev\repos\mcp-central-docs\standards\AGENTS.md`.
 

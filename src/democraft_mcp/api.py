@@ -116,7 +116,7 @@ def create_app(outbox: Path | None = None) -> FastAPI:
 
     box = outbox or DEFAULT_OUTBOX
 
-    api = FastAPI(title="democraft-mcp", version=__version__)
+    api = FastAPI(title="craftapp-demobench-mcp", version=__version__)
 
     api.add_middleware(
         CORSMiddleware,
@@ -632,7 +632,7 @@ def create_app(outbox: Path | None = None) -> FastAPI:
     def capabilities() -> dict:
         return {
             "success": True,
-            "name": "democraft-mcp",
+            "name": "craftapp-demobench-mcp",
             "version": __version__,
             "transports": ["stdio", "http"],
             "features": {

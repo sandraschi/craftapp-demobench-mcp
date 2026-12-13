@@ -169,7 +169,7 @@ export default function AppLayout() {
 	const title =
 		TITLES[loc.pathname] ??
 		apps.find((a) => a.key === craftKey)?.name ??
-		(loc.pathname.startsWith("/flows") ? "Flows" : "democraft");
+		(loc.pathname.startsWith("/flows") ? "Flows" : "craftapp-demobench");
 	const core = apps.filter((a) => a.family !== "community");
 	const community = apps.filter((a) => a.family === "community");
 
@@ -211,7 +211,7 @@ export default function AppLayout() {
 					{!collapsed && (
 						<Link to="/" className="leading-tight">
 							<span className="text-[15px] font-semibold tracking-tight">
-								democraft
+								demobench
 							</span>
 							<span className="ml-1.5 font-mono text-[11px] text-muted">
 								{health?.version ?? ""}
@@ -345,7 +345,8 @@ export default function AppLayout() {
 					<Outlet />
 				</main>
 				<footer className="border-t border-line px-6 py-3 text-xs text-muted">
-					democraft - every Craft app, run for real on this machine. Vienna.
+					craftapp-demobench - every Craft app, run for real on this machine.
+					Vienna.
 				</footer>
 			</div>
 

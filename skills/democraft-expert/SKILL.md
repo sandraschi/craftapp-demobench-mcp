@@ -1,6 +1,6 @@
 # DemoCraft Expert
 
-Domain skill for working with democraft-mcp (repo `democraft-mcp`, backend :11246).
+Domain skill for working with craftapp-demobench-mcp (repo `craftapp-demobench-mcp`, backend :11246).
 
 ## For agents
 

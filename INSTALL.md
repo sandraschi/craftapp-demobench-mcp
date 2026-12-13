@@ -1,9 +1,9 @@
-# Installing democraft-mcp
+# Installing craftapp-demobench-mcp
 
 > New here? Read [docs/ONBOARDING.md](docs/ONBOARDING.md) first (the Craft apps and the AI
 > model). This file is the mechanical install, all paths.
 
-democraft-mcp is an **MCP hand**: it drives the ArtCraft apps that you install yourself. It is
+craftapp-demobench-mcp is an **MCP hand**: it drives the ArtCraft apps that you install yourself. It is
 not the apps, and it never bundles them.
 
 ## Prerequisites
@@ -26,8 +26,8 @@ You do **not** need Python, uv or Node for Option A: the `.mcpb` is self-contain
 ## Option A - Drag and drop (.mcpb, recommended)
 
 1. Install the Craft apps you want to demo from <https://getartcraft.com>.
-2. Download `democraft-mcp.mcpb` from the
-   [latest release](https://github.com/sandraschi/democraft-mcp/releases/latest).
+2. Download `craftapp-demobench-mcp.mcpb` from the
+   [latest release](https://github.com/sandraschi/craftapp-demobench-mcp/releases/latest).
 3. Drag it onto Claude Desktop, or use **Settings > Extensions > Install from file**.
 4. Quit Claude Desktop completely (tray > Quit) and relaunch.
 
@@ -51,7 +51,7 @@ the two console windows it opens.
 
 ```powershell
 # Requires Node.js
-npx @anthropic-ai/mcpb install https://github.com/sandraschi/democraft-mcp
+npx @anthropic-ai/mcpb install https://github.com/sandraschi/craftapp-demobench-mcp
 ```
 
 `npx`, not `uvx`: mcpb is an npm package, and `uvx mcpb` fails.
@@ -61,8 +61,8 @@ npx @anthropic-ai/mcpb install https://github.com/sandraschi/democraft-mcp
 1. Clone and install dependencies:
 
 ```powershell
-git clone https://github.com/sandraschi/democraft-mcp
-cd democraft-mcp
+git clone https://github.com/sandraschi/craftapp-demobench-mcp
+cd craftapp-demobench-mcp
 uv sync
 ```
 
@@ -76,7 +76,7 @@ uv sync
       "command": "uv",
       "args": [
         "--directory",
-        "C:\\path\\to\\democraft-mcp",
+        "C:\\path\\to\\craftapp-demobench-mcp",
         "run",
         "python",
         "-m",

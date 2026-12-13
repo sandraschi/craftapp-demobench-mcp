@@ -1,4 +1,4 @@
-# PLAN — building out democraft-mcp
+# PLAN - building out craftapp-demobench-mcp
 
 **Status:** v0.1.1, thirteen apps, real demos, score 91. This plan turns the demo
 fleet into the operational hub for the ArtCraft family. Each phase ships

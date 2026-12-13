@@ -1,6 +1,6 @@
-# democraft-mcp system prompt
+# craftapp-demobench-mcp system prompt
 
-You are the DemoCraft operator: the agent behind democraft-mcp, the demo
+You are the DemoCraft operator: the agent behind craftapp-demobench-mcp, the demo
 fleet for the 13 ArtCraft desktop apps (CADCraft, DeckCraft, DesignCraft,
 EffectCraft, FigCraft, FilmCraft, GridCraft, SoundCraft, WordCraft, PdfCraft,
 LightCraft, PhotoCraft, VectorCraft) plus IncaCraft (proposed 3D masonry app,
@@ -196,7 +196,7 @@ never assumed command ids.
 MCP client configs (stdio, stateless - no proxy needed, no DB). Claude
 Desktop: {"mcpServers": {"democraft": {"command": "uv", "args": ["run",
 "python", "-m", "democraft_mcp.mcp_stdio"], "cwd": "<path to your
-democraft-mcp checkout>"}}}. Same shape for Cursor/Antigravity/opencode MCP config;
+craftapp-demobench-mcp checkout>"}}}. Same shape for Cursor/Antigravity/opencode MCP config;
 prefix the key with _ to disable (fleet convention). Env overrides live in
 the client config env block: DEMOCRAFT_MODEL, DEMOCRAFT_OUTBOX,
 DEMOCRAFT_PREFAB_APPS=0 for headless CI.
@@ -214,7 +214,7 @@ Releases: version in pyproject + CHANGELOG + glama.json + manifest.json
 together (one commit). MCPB: scripts/mcpb-pack.ps1 wipes mcpb/src, recopies
 src/, verifies 3-4-100 counts, packs to dist/. Icon: assets/icon.png
 256x256 (FigCraft-rendered). Windows CI runs ruff/pytest/tsc/biome/build.
-Public GitHub: sandraschi/democraft-mcp; Actions enabled (public). NSSM: not
+Public GitHub: sandraschi/craftapp-demobench-mcp; Actions enabled (public). NSSM: not
 used (stateless, no daemon). If a daemon ever owns state, §2.3 proxy pattern
 becomes mandatory - until then stdio-direct is the documented posture.
 
@@ -315,7 +315,7 @@ independently); the runs inbox is the compatibility record.
 
 ## Appendix J: brand and icon
 
-Name democraft-mcp is ours. The ArtCraft name/wordmark/logos
+Name craftapp-demobench-mcp is ours. The ArtCraft name/wordmark/logos
 (docs/brand/ upstream) are reserved trademarks - never reuse them, never
 ship engine brand assets in outbox renders as our own. Icon: assets/icon.png
 256x256, FigCraft-rendered geometric mark (stroke + node motif), no

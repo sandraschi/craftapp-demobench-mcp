@@ -1,4 +1,4 @@
-﻿# democraft-mcp
+﻿# craftapp-demobench-mcp
 
 <p align="center">
   <a href="https://github.com/casey/just"><img src="https://img.shields.io/badge/just-ready_to_go-7c5cfc?style=flat-square&logo=just&logoColor=white" alt="Just"></a>
@@ -6,12 +6,41 @@
   <a href="https://python.org"><img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"></a>
   <a href="https://biomejs.dev"><img src="https://img.shields.io/badge/Linted_with-Biome-60a5fa?style=flat-square&logo=biome&logoColor=white" alt="Biome"></a>
   <a href="https://github.com/PrefectHQ/fastmcp"><img src="https://img.shields.io/badge/FastMCP-3.4.4%2B-7c5cfc?style=flat-square" alt="FastMCP"></a>
-  <a href="https://github.com/sandraschi/democraft-mcp/releases"><img src="https://img.shields.io/github/v/release/sandraschi/democraft-mcp?include_prereleases&style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/sandraschi/democraft-mcp/releases"><img src="https://img.shields.io/badge/packaging-.mcpb-2ea44f?style=flat-square" alt="MCPB"></a>
-  <a href="https://getartcraft.com"><img src="https://img.shields.io/badge/Craft_apps-13_%2B_1_community-f59e0b?style=flat-square" alt="13 Craft apps plus 1 community member"></a>
+  <a href="https://github.com/sandraschi/craftapp-demobench-mcp/releases"><img src="https://img.shields.io/github/v/release/sandraschi/craftapp-demobench-mcp?include_prereleases&style=flat-square&logo=github" alt="Release"></a>
+  <a href="https://github.com/sandraschi/craftapp-demobench-mcp/releases"><img src="https://img.shields.io/badge/packaging-.mcpb-2ea44f?style=flat-square" alt="MCPB"></a>
+  <a href="https://getartcraft.com"><img src="https://img.shields.io/badge/Craft_apps-39_listed-f59e0b?style=flat-square" alt="39 Craft apps listed"></a>
 </p>
 
-**Watch the Craft family build: 14 ArtCraft apps plus SolidCraft, 33 demos, real CLI output you can see, hear and measure.**
+**Run demos of the Craft desktop apps installed on your computer, watch every step happen, and keep the files they make.**
+
+## What is this?
+
+craftapp-demobench-mcp is a control panel for the Craft apps you have installed (CADCraft,
+DeckCraft, FilmCraft, SoundCraft and the rest of the family). It is a web page plus an MCP server,
+so you can use it by hand or let Claude and other AI clients drive it. Pick an app, press run on
+one of its demos, and each step and each file appears as it happens. A demo might build a slide
+deck, bounce a melody to audio twice (dry and with reverb), rebuild a 3D bracket in three
+variants, or check a DJ key wheel against the textbook rule.
+
+**How it drives the apps.** Through each app's own command-line program (for example
+`filmcraft-cli.exe`), the same engine the app's window uses. Nothing is mocked, which is why the
+Craft apps do not have to be open and why every result is a real file with the engine's own log
+beside it. It does **not** click through an app's window. For the demos on the Hands-in page it
+also brings the app's window to the front so you can watch it while the command line works, but
+the work itself is done by the CLI. Driving the windows themselves is a roadmap item, see
+[PRD.md](PRD.md).
+
+**Words used here.**
+
+| Word | Meaning |
+|---|---|
+| Craft apps, ArtCraft | The family of local desktop apps from <https://getartcraft.com>, each an alternative to an industry tool |
+| Community members | Craft apps by other makers, or by this repo's maintainer, that follow the same conventions (headless CLI, JSON command catalogue) |
+| Demo | One scripted run of one app that ends in real files you can open |
+| Hands-in | The page for demos worth watching: replay with play, pause and speed control |
+| Wrappee | The installed app a demo drives. If it is not installed, the page shows a MOCK badge and nothing is run |
+| Depot | The page that lists every run, including failed ones |
+
 
 Every demo drives an installed `<App>\<app>-cli.exe`, streams its steps while it runs, and
 leaves the artifacts on disk with a manifest and the engine log beside them. No mock pixels,
@@ -79,7 +108,8 @@ Craft documents.
 
 ## The apps
 
-Demo counts exclude the capability map every app also has.
+Demo counts exclude the capability map every app also has. The list below is the core set; the
+app itself lists about 40 apps and the registry is the source of truth.
 
 | App | Local alternative to | Demos | Watch / listen | Details |
 |---|---|---|---|---|
@@ -98,6 +128,10 @@ Demo counts exclude the capability map every app also has.
 | PhotoCraft | Photoshop | 4 | plate grade, lighthouse | [photo](docs/apps/photo.md) |
 | VectorCraft | Illustrator | 2 | - | [vector](docs/apps/vector.md) |
 | SolidCraft (community) | Autodesk Fusion | 2 | parametric bracket | [solid](docs/apps/solid.md) |
+| DJCraft (community) | Rekordbox / Traktor | 1 | Camelot wheel check | [WRAPPEE](docs/WRAPPEE.md) |
+| SynthCraft (community) | VCV Rack | 1 | rendered WAV and waveform | [WRAPPEE](docs/WRAPPEE.md) |
+| OrganCraft (community) | Hauptwerk / GrandOrgue | 1 | temperament chart | [WRAPPEE](docs/WRAPPEE.md) |
+| GameCraft (community) | GDevelop | 1 | forged game and glTF | [WRAPPEE](docs/WRAPPEE.md) |
 
 Full catalog and the demo contract: [docs/apps/README.md](docs/apps/README.md).
 
@@ -119,8 +153,8 @@ a claim about it. The lighthouse demo saves a frame per stroke, so playback is t
 
 1. **Install the Craft apps** you want to demo from <https://getartcraft.com>. This repo ships
    no engines; a missing app returns `wrappee_missing` and its page shows a MOCK badge.
-2. **Claude Desktop**: download `democraft-mcp.mcpb` from the
-   [latest release](https://github.com/sandraschi/democraft-mcp/releases/latest) and open it.
+2. **Claude Desktop**: download `craftapp-demobench-mcp.mcpb` from the
+   [latest release](https://github.com/sandraschi/craftapp-demobench-mcp/releases/latest) and open it.
    The bundle registers the MCP server only; it does not install the webapp.
 3. **Webapp**: with uv and Node.js installed, run `start.bat`, then open
    <http://127.0.0.1:11245> (backend on :11246). There is no installer for the webapp yet.

@@ -1,6 +1,6 @@
-# democraft-mcp user guide (workflows)
+# craftapp-demobench-mcp user guide (workflows)
 
-How to demo each Craft app with democraft-mcp: chat calls, CLI equivalents,
+How to demo each Craft app with craftapp-demobench-mcp: chat calls, CLI equivalents,
 what to look at in the artifacts, and what to do when the engine says no.
 Conventions: `craft(operation='run_demo', app='<key>')` runs demo #1.
 Artifacts land in `outbox/<app>/<demo>/`. AI steps use `DEMOCRAFT_MODEL`

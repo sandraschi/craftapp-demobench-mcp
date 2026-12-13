@@ -4,6 +4,18 @@ import { useBackend } from "../store/backend";
 
 const FAQS = [
 	[
+		"Does this click through the Craft app's window?",
+		"No. Each demo runs the app's own command-line program, the same engine the window uses. Hands-in demos also bring the window to the front so you can watch, but the CLI does the work.",
+	],
+	[
+		"What does a MOCK badge mean?",
+		"That Craft app is not installed on this computer, so nothing is run for it. Install it from getartcraft.com and the badge goes away.",
+	],
+	[
+		"What is Hands-in?",
+		"The page for demos worth watching. A run streams its steps, and you can replay it with play, pause and a speed slider while the files appear.",
+	],
+	[
 		"Do demos need accounts?",
 		"Demo #1s never do. Some advanced engine features need ArtCraft tokens and stay marked MOCK until configured.",
 	],
@@ -13,7 +25,7 @@ const FAQS = [
 	],
 	[
 		"Where are my outputs?",
-		"outbox/<app>/<demo>/ under the repo - see the Inbox page.",
+		"outbox/<app>/<demo>/ under the repo - see the Depot page.",
 	],
 	[
 		"A demo step failed - is that normal?",
@@ -32,6 +44,11 @@ export default function Help() {
 	return (
 		<div data-testid="help-page">
 			<h1 className="text-2xl font-bold">Help</h1>
+			<p className="mt-2 text-sm text-muted">
+				This page runs demos of the Craft apps installed on this computer. Pick
+				an app, press run, and watch each step and file appear. Every demo is a
+				real run of the app's own command-line engine, never a mock-up.
+			</p>
 			<h2 className="mt-4 font-semibold">First demo in 3 steps</h2>
 			<ol className="mt-1 list-decimal pl-5 text-sm text-muted">
 				<li>
@@ -41,10 +58,10 @@ export default function Help() {
 				<li>Open any installed Craft app in the sidebar (no MOCK badge).</li>
 				<li>
 					Press Run demo #1 and read the artifacts. Every attempt, including
-					failures, lands in the Inbox.
+					failures, lands in the Depot page.
 				</li>
 			</ol>
-			<h2 className="mt-4 font-semibold">Wrappees (host apps)</h2>
+			<h2 className="mt-4 font-semibold">Craft apps on this computer</h2>
 			<table className="mt-2 w-full text-sm">
 				<tbody>
 					{apps.map((a) => (

@@ -1,4 +1,4 @@
-"""democraft-mcp server: FastMCP portmanteau + FastAPI backend.
+"""craftapp-demobench-mcp server: FastMCP portmanteau + FastAPI backend.
 
 [RATIONALE] One `craft` tool fronts all 14 Craft apps so hosts see a single
 entry instead of 13 toolsets; the `operation` enum is the catalog. The same
@@ -24,7 +24,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTBOX = Path(os.getenv("DEMOCRAFT_OUTBOX", str(REPO_ROOT / "outbox")))
 BACKEND_PORT = int(os.getenv("DEMOCRAFT_PORT", "11246"))
 
-mcp = FastMCP("democraft-mcp", providers=[SkillsDirectoryProvider(roots=[REPO_ROOT / "skills"])])
+mcp = FastMCP(
+    "craftapp-demobench-mcp", providers=[SkillsDirectoryProvider(roots=[REPO_ROOT / "skills"])]
+)
 
 Operation = Literal[
     "list_apps",
@@ -196,7 +198,7 @@ def craft(
     if operation == "help":
         return {
             "success": True,
-            "message": "democraft-mcp: one tool, 8 ops, 14 apps",
+            "message": "craftapp-demobench-mcp: one tool, 8 ops, " + str(len(APPS)) + " apps",
             "operations": [
                 "list_apps",
                 "app_status",

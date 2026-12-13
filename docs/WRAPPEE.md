@@ -7,7 +7,7 @@ there is no cloud requirement to open a file or render a demo.
 
 Official site and installers: <https://getartcraft.com>
 
-democraft-mcp is **not** an ArtCraft product. It is the demo bench and MCP control surface for
+craftapp-demobench-mcp is **not** an ArtCraft product. It is the demo bench and MCP control surface for
 installed ArtCraft apps: it drives the CLIs, records what happened, and keeps the artifacts.
 The apps themselves are licensed separately by ArtCraft.
 

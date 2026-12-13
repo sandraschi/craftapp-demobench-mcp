@@ -1,4 +1,4 @@
-# democraft-mcp - llms-full.txt
+# craftapp-demobench-mcp - llms-full.txt
 
 ## What
 `craft(operation, app, demo, model, prompt, confirm)` portmanteau over 13
