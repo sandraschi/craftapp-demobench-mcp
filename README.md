@@ -199,5 +199,6 @@ pulled model for the AI steps. Running the webapp from source needs uv, Node.js 
 
 ## Licence
 
-The code in this repo is (c) Sandra Schipal; no licence file is present yet, so ask before
-redistributing. The Craft apps and their engines are licensed separately by ArtCraft.
+The code in this repo is (c) Sandra Schipal, licensed MIT OR Apache-2.0 at your option (see
+[LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE)). The Craft apps and their
+engines are licensed separately by ArtCraft.
