@@ -67,12 +67,12 @@ else:  # pragma: no cover - the fleet is Windows, keep imports safe elsewhere
 
 
 def gui_exe(cli_path: Path) -> Path:
-    """`cadcraft-cli.exe` -> `cadcraft.exe`, in the same install directory."""
+    """`cadcraft-cli.exe` or `synthcraft-mcp.exe` -> the GUI exe in the same directory."""
     name = cli_path.name
-    suffix = "-cli.exe"
-    if name.lower().endswith(suffix):
-        name = name[: -len(suffix)] + ".exe"
-    return cli_path.with_name(name)
+    for suffix in ("-cli.exe", "-mcp.exe"):
+        if name.lower().endswith(suffix):
+            return cli_path.with_name(name[: -len(suffix)] + ".exe")
+    return cli_path
 
 
 def pick_main_window(rows: list[tuple[int, str, int]]) -> int | None:

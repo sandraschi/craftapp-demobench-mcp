@@ -1540,6 +1540,28 @@ APPS: tuple[CraftApp, ...] = (
         maker="sandraschi",
     ),
     CraftApp(
+        "dev",
+        "DevCraft",
+        "devcraft-mcp.exe",
+        "Cockpit for the fleet: repos, agents, processes and todos in one window.",
+        (
+            Demo(
+                "gui-tour",
+                "Demo 1: Watch the real window work",
+                "Opens DevCraft and drives its own window step by step: two nav tabs, Refresh "
+                "fleet, a typed todo (not saved), the File menu and the light/dark toggle, "
+                "each found by automation id, with a screenshot per step. Nothing is saved. "
+                "No AI step. It opens its own window and takes the foreground itself, so it "
+                "is not on the Hands-in page.",
+                "",
+                "cli",
+                added="2026-12-14",
+            ),
+        ),
+        family="community",
+        maker="sandraschi",
+    ),
+    CraftApp(
         "synth",
         "SynthCraft",
         "synthcraft-mcp.exe",
@@ -2040,6 +2062,18 @@ HERO: dict[str, dict[str, object]] = {
         "gaps": (
             "Real-time DVS vinyl timecode input requires low-latency ASIO hardware",
             "Direct streaming to online radio servers requires Icecast endpoint configuration",
+        ),
+    },
+    "dev": {
+        "clone_of": "Developer dashboards (GitHub Desktop plus a process monitor)",
+        "description": "Cockpit for a fleet of repos and coding agents: checkouts, git, "
+        "Docker, processes, claims and todos in one egui window. This demo is the first to "
+        "drive a window, not an engine.",
+        "gaps": (
+            "Only controls with an automation id can be found reliably; most buttons inside "
+            "the other views have none yet",
+            "The tour needs the desktop window and the GUI extra (pywinauto); it cannot run "
+            "headless",
         ),
     },
     "synth": {

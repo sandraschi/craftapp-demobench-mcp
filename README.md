@@ -8,7 +8,7 @@
   <a href="https://github.com/PrefectHQ/fastmcp"><img src="https://img.shields.io/badge/FastMCP-3.4.4%2B-7c5cfc?style=flat-square" alt="FastMCP"></a>
   <a href="https://github.com/sandraschi/craftapp-demobench-mcp/releases"><img src="https://img.shields.io/github/v/release/sandraschi/craftapp-demobench-mcp?include_prereleases&style=flat-square&logo=github" alt="Release"></a>
   <a href="https://github.com/sandraschi/craftapp-demobench-mcp/releases"><img src="https://img.shields.io/badge/packaging-.mcpb-2ea44f?style=flat-square" alt="MCPB"></a>
-  <a href="https://getartcraft.com"><img src="https://img.shields.io/badge/Craft_apps-39_listed-f59e0b?style=flat-square" alt="39 Craft apps listed"></a>
+  <a href="https://getartcraft.com"><img src="https://img.shields.io/badge/Craft_apps-40_listed-f59e0b?style=flat-square" alt="40 Craft apps listed"></a>
 </p>
 
 **Run demos of the Craft desktop apps installed on your computer, watch every step happen, and keep the files they make.**
@@ -25,10 +25,12 @@ variants, or check a DJ key wheel against the textbook rule.
 **How it drives the apps.** Through each app's own command-line program (for example
 `filmcraft-cli.exe`), the same engine the app's window uses. Nothing is mocked, which is why the
 Craft apps do not have to be open and why every result is a real file with the engine's own log
-beside it. It does **not** click through an app's window. For the demos on the Hands-in page it
-also brings the app's window to the front so you can watch it while the command line works, but
-the work itself is done by the CLI. Driving the windows themselves is a roadmap item, see
-[PRD.md](PRD.md).
+beside it. Except for one demo it does **not** click through an app's window. For the demos on
+the Hands-in page it also brings the app's window to the front so you can watch it while the
+command line works, but the work itself is done by the CLI. The exception is DevCraft's
+**GUI tour** (needs `uv sync --extra gui`): it opens the real window and drives it step by step
+through Windows UI Automation, with a screenshot per step. Wider GUI coverage is a roadmap item,
+see [PRD.md](PRD.md).
 
 **Words used here.**
 
@@ -132,6 +134,7 @@ app itself lists about 40 apps and the registry is the source of truth.
 | SynthCraft (community) | VCV Rack | 1 | rendered WAV and waveform | [WRAPPEE](docs/WRAPPEE.md) |
 | OrganCraft (community) | Hauptwerk / GrandOrgue | 1 | temperament chart | [WRAPPEE](docs/WRAPPEE.md) |
 | GameCraft (community) | GDevelop | 1 | forged game and glTF | [WRAPPEE](docs/WRAPPEE.md) |
+| DevCraft (community) | developer dashboards | 1 | GUI tour: drives the real window | [WRAPPEE](docs/WRAPPEE.md) |
 
 Full catalog and the demo contract: [docs/apps/README.md](docs/apps/README.md).
 

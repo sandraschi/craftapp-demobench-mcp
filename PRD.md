@@ -118,6 +118,27 @@ toggled the theme and invoking it again restored it. Findings that shape the bui
 Decision: use route 2 as the generic GUI stepper and route 1 where an app has a control port.
 Enable `accesskit` in the ten apps above before they are offered a GUI demo.
 
+### Built (2026-12-14): the stepper and the DevCraft tour
+
+`gui_stepper.py` plus the DevCraft `gui-tour` demo (23 steps, screenshots, step table in
+`gui-report.md`). It needs automation ids, which `craft_biz_ui::a11y` now provides to every
+suite app. Lessons that any further app will meet again:
+
+- egui tabs expose only the UIA Toggle pattern, not Invoke or Selection, so tabs are switched
+  with `Toggle()` and read back through the toggle state. Buttons offer Invoke.
+- Never call attributes on pywinauto's lazy window specification in a loop: each call searches
+  for the window again (about 2.4 s). Resolve once to a wrapper and use native `FindFirst` for
+  lookups (about 0.1 s). This took the tour from 164 s to 32 s.
+- egui applies a typed edit on its next frame, so read back by polling, not at once.
+- A window larger than the screen clips every screenshot: maximize the instance first.
+- A fresh profile shows a first-run welcome dialog over the window. It has no id yet, so the
+  tour dismisses it by its text (the one fallback use in the tour).
+- The light/dark button changes its label, but a skin can keep the window dark either way, so
+  the tour checks the control state, not the picture.
+
+Not done: the tour covers DevCraft only; buttons inside most views have no ids; the other nine
+apps with AccessKit off cannot be driven; no demo uses a control port yet.
+
 ## 9. Success criteria
 
 - A new user can run a first demo within five minutes of installing, without reading source.

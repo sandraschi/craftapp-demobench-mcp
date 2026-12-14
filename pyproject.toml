@@ -15,6 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+gui = ["pywinauto>=0.6.9"]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "pytest-cov>=5", "ruff>=0.16", "pyright>=1.1"]
 
 [dependency-sources]

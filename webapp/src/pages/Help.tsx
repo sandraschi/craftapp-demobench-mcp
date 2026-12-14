@@ -5,7 +5,7 @@ import { useBackend } from "../store/backend";
 const FAQS = [
 	[
 		"Does this click through the Craft app's window?",
-		"No. Each demo runs the app's own command-line program, the same engine the window uses. Hands-in demos also bring the window to the front so you can watch, but the CLI does the work.",
+		"Almost never. Each demo runs the app's own command-line program, the same engine the window uses. Hands-in demos also bring the window to the front so you can watch, but the CLI does the work. The one exception is the DevCraft GUI tour, which opens the real window and clicks through it step by step (it needs the optional GUI extra).",
 	],
 	[
 		"What does a MOCK badge mean?",

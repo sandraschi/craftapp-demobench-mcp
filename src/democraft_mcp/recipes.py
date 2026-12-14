@@ -3385,6 +3385,77 @@ def dj_camelot_wheel(ctx: RunCtx) -> dict | None:
     return None
 
 
+# --------------------------------------------------------------------------- dev (GUI)
+
+
+def dev_gui_tour(ctx: RunCtx) -> dict | None:
+    """DevCraft Demo 1: open the real window and drive it, step by step, by automation id.
+
+    Nothing is saved: the todo field is typed into and cleared, the theme is toggled and put
+    back, the File menu is opened and closed, two nav tabs are visited. A step that does not
+    do what it should stops the run and is reported as a failure.
+    """
+    from . import gui_stepper as gs
+
+    exe = gs.gui_exe_for(ctx.cli)
+    if not exe.is_file():
+        return _missing("DevCraft window", exe)
+    try:
+        gs.require_driver()
+    except gs.GuiDriverMissing as e:
+        return {
+            "success": False,
+            "message": str(e),
+            "error_type": "gui_driver_missing",
+            "recovery": "Run: uv sync --extra gui",
+        }
+    failure = None
+    with gs.GuiSession(exe, ctx.run_dir, "DevCraft") as g:
+        try:
+            # First run shows a welcome dialog over the window; it has no id, so go by its text.
+            g.click(text="Enter Workspace ->", ctype=gs.BUTTON, optional=True)
+            g.shot("launched")
+            g.click(aid="nav.2", ctype=gs.TAB)
+            g.expect_selected("nav.2")
+            g.shot("checkouts-tab")
+            g.click(aid="nav.0", ctype=gs.TAB)
+            g.expect_selected("nav.0")
+            g.click(aid="devcraft.refresh_fleet", text="Refresh fleet", ctype=gs.BUTTON)
+            g.shot("after-refresh")
+            typed = "Typed by the demobench - not saved"
+            g.type_text("devcraft.todo_input", typed)
+            g.shot("todo-typed")
+            g.type_text("devcraft.todo_input", "")
+            g.click(aid="file", ctype=gs.BUTTON)
+            g.expect_ids(["action.shell.quit", "action.shell.open_db", "run.devcraft_refresh"])
+            g.shot("file-menu")
+            g.press("{ESC}")
+            before = g.label_of("shell.theme_toggle")
+            g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
+            _, flipped = g.expect_label("shell.theme_toggle", differs_from=before)
+            g.shot(
+                f"theme-button-reads-{flipped.lower()}"
+            )  # the Baroque skin stays dark either way
+            g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
+            g.expect_label("shell.theme_toggle", equals=before)
+            g.shot("restored")
+        except gs.GuiStepFailed as e:
+            failure = str(e)
+        note = (
+            "The real DevCraft window was driven through Windows UI Automation. Controls were "
+            "found by automation id first, by visible text only as a fallback. Nothing was saved."
+        )
+        g.write_report("DevCraft GUI tour", note)
+    if failure:
+        return {
+            "success": False,
+            "message": failure,
+            "error_type": "gui_step_failed",
+            "recovery": "See gui-report.md for the step table and the last screenshot.",
+        }
+    return None
+
+
 RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
     ("design", "print-spread"): design_print_spread,
     ("design", "fleet-poster-a2"): design_fleet_poster_a2,
@@ -3436,6 +3507,7 @@ RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
     ("money", "stripe-reconcile-sim"): money_stripe_reconcile_sim,
     ("app", "scaffold-smoke"): app_scaffold_smoke,
     ("dj", "camelot-wheel"): dj_camelot_wheel,
+    ("dev", "gui-tour"): dev_gui_tour,
     ("synth", "acid-render"): synth_acid_render,
     ("organ", "temperament-compare"): organ_temperament_compare,
     ("game", "forge-and-export"): game_forge_and_export,
