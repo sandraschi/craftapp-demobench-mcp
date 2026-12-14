@@ -353,6 +353,19 @@ class GuiSession:
         ctrl, _ = self._find(aid, None, None)
         return ctrl.window_text()
 
+    def skip(self, action: str, target: str, reason: str) -> Step:
+        """Log a step that was deliberately not run, so the report shows the gap."""
+        step = Step(len(self.steps) + 1, action, target, "-", True, f"skipped: {reason}")
+        self.steps.append(step)
+        return step
+
+    def has(self, aid: str) -> bool:
+        """True when a control with this id is in the window right now. Not logged as a step."""
+        try:
+            return self._fast_find(aid, None, None) is not None
+        except Exception:  # noqa: BLE001 - treat a failed lookup as absent
+            return False
+
     def expect_ids(self, wanted: list[str]) -> Step:
         """Every id in `wanted` is present in the window's UI Automation tree right now."""
 

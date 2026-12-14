@@ -3412,8 +3412,14 @@ def dev_gui_tour(ctx: RunCtx) -> dict | None:
     failure = None
     with gs.GuiSession(exe, ctx.run_dir, "DevCraft") as g:
         try:
-            # First run shows a welcome dialog over the window; it has no id, so go by its text.
-            g.click(text="Enter Workspace ->", ctype=gs.BUTTON, optional=True)
+            # A fresh start shows the welcome overlay (the kanban sits behind it). Leave it by
+            # id; the text is only the fallback for DevCraft builds from before the ids.
+            g.click(
+                aid="welcome.enter_workspace",
+                text="Enter Workspace ->",
+                ctype=gs.BUTTON,
+                optional=True,
+            )
             g.shot("launched")
             g.click(aid="nav.2", ctype=gs.TAB)
             g.expect_selected("nav.2")
@@ -3430,14 +3436,20 @@ def dev_gui_tour(ctx: RunCtx) -> dict | None:
             g.expect_ids(["action.shell.quit", "action.shell.open_db", "run.devcraft_refresh"])
             g.shot("file-menu")
             g.press("{ESC}")
-            before = g.label_of("shell.theme_toggle")
-            g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
-            _, flipped = g.expect_label("shell.theme_toggle", differs_from=before)
-            g.shot(
-                f"theme-button-reads-{flipped.lower()}"
-            )  # the Baroque skin stays dark either way
-            g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
-            g.expect_label("shell.theme_toggle", equals=before)
+            # The theme button lives in the status bar, which the user can hide (a persisted
+            # setting). The tour never changes that setting: with the bar hidden it skips the
+            # check and says so in the report.
+            if g.has("shell.theme_toggle"):
+                before = g.label_of("shell.theme_toggle")
+                g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
+                _, flipped = g.expect_label("shell.theme_toggle", differs_from=before)
+                g.shot(
+                    f"theme-button-reads-{flipped.lower()}"
+                )  # the Baroque skin stays dark either way
+                g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
+                g.expect_label("shell.theme_toggle", equals=before)
+            else:
+                g.skip("theme toggle", "shell.theme_toggle", "status bar is hidden in this profile")
             g.shot("restored")
         except gs.GuiStepFailed as e:
             failure = str(e)
