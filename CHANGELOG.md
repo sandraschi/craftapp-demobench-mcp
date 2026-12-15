@@ -2,6 +2,8 @@
 
 ## Unreleased (2026-12-14, GUI stepper)
 
+- Doc and UI sweep: removed hardcoded app counts that had gone stale (Apps page now shows the live count, TOOLS.md, SKILL.md and the server docstring no longer say 13 or 14), the dashboard's what's-new heading no longer names the Oct 31 builds, and the e2e test title no longer claims 14 apps.
+
 - **GUI stepper** (`gui_stepper.py`, optional extra `gui` = pywinauto): opens a Craft app's real window and drives it through Windows UI Automation, one logged step at a time. Controls are found by automation id first (language independent) and by visible text as a fallback. Every step records how the control was found, what was done and whether it worked, with a screenshot; the first failed step stops the run and is reported as a failure. Only the process it launched is ever terminated.
 - **DevCraft joins as a community member** with `gui-tour` (not on the Hands-in page, since it opens its own window): two nav tabs, Refresh fleet, a typed todo (not saved), the File menu and the light/dark button, 23 steps, about 30 s of which 20 s is the app starting. Needs a DevCraft build with automation ids (craft-biz-ui a11y, 2026-12-13 or later).
 - `windows.gui_exe` now also maps `x-mcp.exe` to `x.exe`. Before, Hands-in focus for an app whose registry entry is its MCP binary launched that stdio server as if it were a window and waited 20 s for nothing. OrganCraft, DJCraft and DevCraft now find their window; SynthCraft and GameCraft have no GUI exe in their release folder and report `gui_missing` at once.

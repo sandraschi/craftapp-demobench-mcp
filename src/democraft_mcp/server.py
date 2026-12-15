@@ -1,7 +1,7 @@
 """craftapp-demobench-mcp server: FastMCP portmanteau + FastAPI backend.
 
-[RATIONALE] One `craft` tool fronts all 14 Craft apps so hosts see a single
-entry instead of 13 toolsets; the `operation` enum is the catalog. The same
+[RATIONALE] One `craft` tool fronts every registered Craft app so hosts see a single
+entry instead of one toolset per app; the `operation` enum is the catalog. The same
  Python functions back the REST API - one truth, two transports.
 """
 

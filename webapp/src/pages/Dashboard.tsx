@@ -175,7 +175,7 @@ export default function Dashboard() {
 						data-testid="whats-new"
 						className="lg:border-l lg:border-line lg:pl-6"
 					>
-						<h2 className="text-sm font-medium">New with the Oct 31 builds</h2>
+						<h2 className="text-sm font-medium">New demos (last 3 weeks)</h2>
 						<ul className="mt-3 space-y-3">
 							{fresh.map(({ app, demo }) => {
 								const meta = appMeta(app.key);

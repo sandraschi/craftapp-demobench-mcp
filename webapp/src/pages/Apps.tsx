@@ -28,10 +28,10 @@ export default function Apps() {
 		<div>
 			<h1 className="text-3xl font-bold">Craft apps</h1>
 			<p className="mt-2 text-muted">
-				Thirteen native Rust apps, one per craft. Versions below are read from
-				the CLI actually installed on this machine - not from GitHub, not from a
-				release feed. Upstream ships new builds several times a week, so the
-				table is a snapshot: treat the version as evidence, never as a pin.
+				{apps.length} native Rust apps, one per craft. Versions below are read
+				from the CLI actually installed on this machine - not from GitHub, not
+				from a release feed. Upstream ships new builds several times a week, so
+				the table is a snapshot: treat the version as evidence, never as a pin.
 			</p>
 
 			<div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
