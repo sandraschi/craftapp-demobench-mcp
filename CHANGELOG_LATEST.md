@@ -1,19 +1,11 @@
-# craftapp-demobench-mcp 0.5.0 (2026-12-16)
+# craftapp-demobench-mcp 0.5.1 (2026-12-16)
 
-The demo bench for the Craft app family. It runs each app's own command-line program for real, records what came out, and shows it in a webapp and over MCP. It ships no engines: install the Craft apps from getartcraft.com first.
+0.5.0 shipped the MCP server only. This release adds the web UI to the bundle.
 
-## What is new
+- **Web UI in the bundle.** Install `craftapp-demobench-mcp.mcpb`, then ask Claude to run `craft(operation="open_ui")`. It starts the dashboard on http://127.0.0.1:11246 and opens it in your browser. No Node.js, no checkout.
+- Local only: it listens on 127.0.0.1, serves nothing outside the webapp folder, and starts only when you ask for it.
+- A source checkout is unchanged (`start.bat` or `just serve` plus the Vite dev server); `just web-bundle` lets a checkout use `open_ui` as well.
 
-- **GUI stepper (optional).** Opens a Craft app's real window and drives it through Windows UI Automation, one logged step at a time, with a screenshot per step. Controls are found by automation id first and by visible text as a fallback. First app: DevCraft (`gui-tour`, 23 steps). Needs `uv sync --extra gui` and a DevCraft build with automation ids.
-- **Renamed to craftapp-demobench-mcp.** The Python module stays `democraft_mcp`, `DEMOCRAFT_*` env vars and the `democraft://` URI are unchanged, so existing configs keep working. The bundle is now `craftapp-demobench-mcp.mcpb`.
-- **New community members:** DJCraft, SynthCraft, OrganCraft, GameCraft and DevCraft, each measuring real engine output. SplatCraft gained `recolor-grey`.
-- **BookCraft** joins with read-only and manager round-trip demos, plus integrations and recipes for ContainerCraft, GitCraft, FileCraft, DocCraft, ReveCraft, SplatCraft, DatabaseCraft and the virtualization craft.
-- **Portable paths:** no hardcoded drive letters; `DEMOCRAFT_REPOS` points at your checkouts.
-- **Docs:** plain-words README, PRD, Help page, and a sweep of stale app counts (the registry lists about 40 apps and 124 demos).
+Everything else, and the known issues, are as in 0.5.0: two money-recipe tests fail, coverage is below the 55 percent gate, and the GUI stepper works only for DevCraft on Windows.
 
-## Known issues
-
-- Two money-recipe tests (`test_money_recipes`, `test_money_stripe_reconcile_sim`) fail, and the 55 percent coverage gate was already below target before this release (about 51.5 percent now, because the GUI code only runs in the opt-in live test).
-- Windows only for the GUI stepper and Hands-in focus. Only DevCraft has the automation ids the stepper needs; ten Craft apps still have AccessKit off.
-
-Install: download `craftapp-demobench-mcp.mcpb` and open it in Claude Desktop, or run `install.ps1`. See the README for details.
+Install: download `craftapp-demobench-mcp.mcpb` and open it in Claude Desktop, or run `install.ps1`.

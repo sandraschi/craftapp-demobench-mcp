@@ -1,5 +1,11 @@
 # CHANGELOG.md
 
+## 0.5.1 (2026-12-16, webapp in the bundle)
+
+- **The release bundle now carries the web UI.** `craft(operation="open_ui")` starts the backend on 127.0.0.1:11246 when it is not running and opens the dashboard in the browser; no Node.js or checkout needed. The backend serves the built webapp at `/` (deep links such as `/craft/cad` fall back to `index.html`; `/api`, `/mcp` and `/health` are untouched, and nothing outside the webapp folder can be read).
+- `just web-bundle` builds the webapp into `src/democraft_mcp/web/` (gitignored) before `mcpb-pack`. A source checkout without that folder behaves as before.
+- `DEMOCRAFT_WEB` points at another built webapp folder.
+
 ## 0.5.0 (2026-12-16, GUI stepper, rename, community members, BookCraft)
 
 - Doc and UI sweep: removed hardcoded app counts that had gone stale (Apps page now shows the live count, TOOLS.md, SKILL.md and the server docstring no longer say 13 or 14), the dashboard's what's-new heading no longer names the Oct 31 builds, and the e2e test title no longer claims 14 apps.

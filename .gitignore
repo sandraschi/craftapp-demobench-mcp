@@ -5,6 +5,7 @@ node_modules/
 target/
 **/target/
 webapp/dist/
+src/democraft_mcp/web/
 webapp/public/gridcraft-web/
 src-tauri/target/
 src-tauri/binaries/

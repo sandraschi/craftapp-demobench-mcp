@@ -1,6 +1,6 @@
 [project]
 name = "craftapp-demobench-mcp"
-version = "0.5.0"
+version = "0.5.1"
 description = "Demo fleet for the ArtCraft family: one page per Craft app, every demo a real headless CLI/MCP run with an AI flow."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.2",
   "name": "craftapp-demobench-mcp",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Demo bench for the Craft app family (about 40 apps, community members included): real headless CLI runs, a job engine with provenance, a Depot of every run, and hands-in playback. Ships no engines - install the apps from getartcraft.com first.",
   "author": { "name": "Sandra Schipal" },
   "repository": {
@@ -21,7 +21,7 @@
     }
   },
   "tools": [
-    { "name": "craft", "description": "Portmanteau: list_apps, app_status, run_demo, craft_commands, ollama_models, ai_flow, help, shutdown" },
+    { "name": "craft", "description": "Portmanteau: list_apps, app_status, run_demo, craft_commands, ollama_models, ai_flow, help, open_ui, shutdown" },
     { "name": "show_apps_prefab_card", "description": "Prefab card: the registry of every Craft app with installed/runnable state" },
     { "name": "show_demo_prefab_card", "description": "Prefab card: one demo's last artifacts and engine log" }
   ]

@@ -36,6 +36,7 @@ Operation = Literal[
     "ollama_models",
     "ai_flow",
     "help",
+    "open_ui",
     "shutdown",
 ]
 
@@ -198,7 +199,7 @@ def craft(
     if operation == "help":
         return {
             "success": True,
-            "message": "craftapp-demobench-mcp: one tool, 8 ops, " + str(len(APPS)) + " apps",
+            "message": "craftapp-demobench-mcp: one tool, 9 ops, " + str(len(APPS)) + " apps",
             "operations": [
                 "list_apps",
                 "app_status",
@@ -207,10 +208,13 @@ def craft(
                 "ollama_models",
                 "ai_flow",
                 "help",
+                "open_ui",
                 "shutdown",
             ],
             "usage": "craft(operation='run_demo', app='cad', demo='house-plan')",
         }
+    if operation == "open_ui":
+        return _open_ui()
     if operation == "shutdown":
         if not confirm:
             return {
@@ -289,6 +293,57 @@ def democraft_demo_guide(app: str = "cad") -> str:
         "AI writes words/SVG only, engines render locally, never fake pixels. "
         "Call craft(operation='run_demo', app=..., demo=...) and report artifacts honestly."
     )
+
+
+def _port_open(port: int) -> bool:
+    import socket
+
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _open_ui() -> dict:
+    """Start the web UI on 127.0.0.1 (if it is not already running) and open it in a browser.
+
+    Only the release bundle (or a checkout with a built `web/` folder) has a UI to serve; a
+    plain source checkout uses `just serve` plus the Vite dev server instead."""
+    import time
+    import webbrowser
+
+    from .api import web_dir
+
+    if web_dir() is None:
+        return {
+            "success": False,
+            "message": "This install has no built webapp. Use the release bundle, or run "
+            "`just web-bundle` in the repo, or `just serve` for the dev server.",
+            "error_type": "no_webapp",
+        }
+    url = f"http://127.0.0.1:{BACKEND_PORT}/"
+    started = False
+    if not _port_open(BACKEND_PORT):
+        import uvicorn
+
+        cfg = uvicorn.Config(app, host="127.0.0.1", port=BACKEND_PORT, log_level="warning")
+        threading.Thread(target=uvicorn.Server(cfg).run, daemon=True, name="demobench-ui").start()
+        started = True
+        deadline = time.time() + 15
+        while time.time() < deadline and not _port_open(BACKEND_PORT):
+            time.sleep(0.2)
+        if not _port_open(BACKEND_PORT):
+            return {
+                "success": False,
+                "message": f"The web UI did not come up on port {BACKEND_PORT}. Is it in use?",
+                "error_type": "ui_start_failed",
+            }
+    opened = webbrowser.open(url)
+    return {
+        "success": True,
+        "message": f"Web UI at {url} ({'started' if started else 'already running'}"
+        f"{'' if opened else ', no browser opened: open the link yourself'})",
+        "url": url,
+    }
 
 
 def build_api():

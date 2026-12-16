@@ -158,9 +158,12 @@ a claim about it. The lighthouse demo saves a frame per stroke, so playback is t
    no engines; a missing app returns `wrappee_missing` and its page shows a MOCK badge.
 2. **Claude Desktop**: download `craftapp-demobench-mcp.mcpb` from the
    [latest release](https://github.com/sandraschi/craftapp-demobench-mcp/releases/latest) and open it.
-   The bundle registers the MCP server only; it does not install the webapp.
-3. **Webapp**: with uv and Node.js installed, run `start.bat`, then open
-   <http://127.0.0.1:11245> (backend on :11246). There is no installer for the webapp yet.
+   The bundle registers the MCP server and carries the built webapp. Ask Claude to
+   `craft(operation="open_ui")` and it starts the UI on <http://127.0.0.1:11246> and opens it in
+   your browser (no Node.js needed).
+3. **Webapp from a source checkout**: with uv and Node.js installed, run `start.bat`, then open
+   <http://127.0.0.1:11245> (backend on :11246). Or run `just web-bundle` once and use
+   `open_ui` from a checkout too.
 
 Manual config, other clients and validation: [INSTALL.md](INSTALL.md).
 

@@ -23,6 +23,10 @@ web-install:
 web-build:
     cd webapp; C:\Users\sandr\.bun\bin\bun.exe run build
 
+# Copy the built webapp into the package so the release bundle can serve it (run before mcpb-pack).
+web-bundle: web-build
+    if (Test-Path src/democraft_mcp/web) { Remove-Item -Recurse -Force src/democraft_mcp/web }; Copy-Item -Recurse webapp/dist src/democraft_mcp/web
+
 web-check:
     cd webapp; C:\Users\sandr\.bun\bin\bun.exe run check
 

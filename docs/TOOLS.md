@@ -13,6 +13,7 @@
 | `ollama_models` | - | local models via `/api/tags` |
 | `ai_flow` | `prompt`, `model` | one local-LLM call (declared skip when down) |
 | `help` | - | op catalog + usage |
+| `open_ui` | - | starts the web UI on 127.0.0.1:11246 if needed and opens it (needs the built webapp: release bundle or `just web-bundle`) |
 | `shutdown` | `confirm=True` | exits ~500ms after responding |
 
 ## Prefab

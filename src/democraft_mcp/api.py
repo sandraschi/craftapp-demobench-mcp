@@ -9,6 +9,7 @@ from __future__ import annotations
 import collections
 import json
 import logging
+import os
 import queue
 import shutil
 import threading
@@ -16,9 +17,9 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from . import __version__
@@ -109,6 +110,39 @@ def _gpu_present() -> bool:
         return p.returncode == 0 and bool(p.stdout.strip())
     except Exception:
         return False
+
+
+def web_dir() -> Path | None:
+    """Folder holding the built webapp, or None when this install ships without one.
+
+    `DEMOCRAFT_WEB` wins; otherwise the `web/` folder inside the package, which the release
+    bundle fills (see `just web-bundle`). A plain source checkout has neither and keeps using
+    the Vite dev server, so nothing changes for it."""
+    cands = []
+    env = os.getenv("DEMOCRAFT_WEB")
+    if env:
+        cands.append(Path(env))
+    cands.append(Path(__file__).resolve().parent / "web")
+    for c in cands:
+        if (c / "index.html").is_file():
+            return c.resolve()
+    return None
+
+
+def _mount_webapp(api: FastAPI) -> None:
+    """Serve the built webapp at `/` (last, so every API route and `/mcp` still win)."""
+    root = web_dir()
+    if root is None:
+        return
+
+    @api.get("/{full_path:path}", include_in_schema=False)
+    def _webapp(full_path: str):
+        if full_path.split("/", 1)[0] in {"api", "mcp", "health"}:
+            raise HTTPException(status_code=404)
+        target = (root / full_path).resolve()
+        if full_path and target.is_file() and root in target.parents:
+            return FileResponse(target)
+        return FileResponse(root / "index.html")  # client-side routes such as /craft/cad
 
 
 def create_app(outbox: Path | None = None) -> FastAPI:
@@ -753,5 +787,7 @@ def create_app(outbox: Path | None = None) -> FastAPI:
             await self.inner(scope, receive, send)
 
     api.mount("/mcp", _McpSlashRewrite(mcp_app))
+
+    _mount_webapp(api)
 
     return api
