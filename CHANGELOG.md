@@ -1,6 +1,6 @@
 # CHANGELOG.md
 
-## Unreleased (2026-12-14, GUI stepper)
+## 0.5.0 (2026-12-16, GUI stepper, rename, community members, BookCraft)
 
 - Doc and UI sweep: removed hardcoded app counts that had gone stale (Apps page now shows the live count, TOOLS.md, SKILL.md and the server docstring no longer say 13 or 14), the dashboard's what's-new heading no longer names the Oct 31 builds, and the e2e test title no longer claims 14 apps.
 
@@ -10,7 +10,7 @@
 - The tour leaves DevCraft's welcome overlay (the kanban sits behind it on a fresh start) by the id `welcome.enter_workspace`, with the button text only as the fallback for older builds. The light/dark check is skipped, and logged as skipped, when the user has hidden the status bar; the tour never changes that setting.
 - Opt-in live test: `DEMOCRAFT_GUI_TESTS=1 pytest tests/test_gui_stepper.py` (opens a window and takes the foreground, so it never runs by default).
 
-## Unreleased (2026-12-13, rename and members)
+### 0.5.0 part: rename and members (2026-12-13)
 
 - **Renamed to craftapp-demobench-mcp** (product, repo, package metadata, docs, webapp titles). The Python module stays `democraft_mcp`, env vars stay `DEMOCRAFT_*`, the `democraft://` resource URI and the `democraft-expert` skill are unchanged, so existing configs keep working.
 - **New community members**: DJCraft (`camelot-wheel`), SynthCraft (`acid-render`), OrganCraft (`temperament-compare`), GameCraft (`forge-and-export`), each measuring real engine output. DJCraft's old `beatgrid-sync` demo, which claimed unverified stem separation, is replaced.
@@ -18,7 +18,7 @@
 - **Docs**: plain-words README opening and glossary, PRD.md, a Help page that explains what the app is and what MOCK and Hands-in mean.
 - SplatCraft `recolor-grey` demo and `install_dir` for apps whose folder name differs from the display name.
 
-## Unreleased (2026-11-05, BookCraft)
+### 0.5.0 part: BookCraft (2026-11-05)
 
 - **BookCraft joins the fleet**: Registered `book` (`bookcraft`, a Calibre/Readly alternative) with 4 demos plus the automatic capability map. Read-only Calibre access: search, record inspection with real format files, an `ebook-convert` TXT/PDF roundtrip, full-text finds with an engine receipt, and saved-HTML ingest with no browser or token.
 - **Fixtures are built per run**: each recipe creates a deterministic Calibre-shaped `metadata.db`, a minimal EPUB 2, and `full-text-search.db` under `outbox/book/<demo>/`; no real library path and no DRM book are used.
