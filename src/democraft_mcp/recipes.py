@@ -2772,7 +2772,7 @@ def money_ledger_reconcile(ctx: RunCtx) -> dict | None:
     res_btc = ctx.do(["ticker", "BTC/USD"], keep_stdout=100000)
     res_bt = ctx.do(["backtest", "sma-cross", "--symbol", "BTC", "--capital", "10000"])
     res_wealth = ctx.do(["simulate-wealth"])
-    res_pf = ctx.do(["portfolio"])
+    res_pf = ctx.do(["paper-account"])
 
     def _parse(res: dict) -> dict:
         try:
@@ -2787,13 +2787,14 @@ def money_ledger_reconcile(ctx: RunCtx) -> dict | None:
     d_bt = _parse(res_bt)
     d_wealth = _parse(res_wealth)
     d_pf = _parse(res_pf)
+    d_acct = d_pf.get("account", {}) if isinstance(d_pf.get("account"), dict) else d_pf
 
     fx_candles = d_fx.get("candles", [])
     btc_candles = d_btc.get("candles", [])
     fx_last = fx_candles[-1].get("close") if fx_candles else None
     btc_last = btc_candles[-1].get("close") if btc_candles else None
     wealth = d_wealth.get("report", {})
-    positions = d_pf.get("positions", [])
+    positions = d_acct.get("positions", [])
 
     summary = {
         "engine_version": d_status.get("version", ""),
@@ -2816,9 +2817,9 @@ def money_ledger_reconcile(ctx: RunCtx) -> dict | None:
         "net_real_yield_pct": wealth.get("net_real_yield_pct"),
         "annual_inflation_drag_eur": wealth.get("annual_inflation_drag_eur"),
         "positions": len(positions),
-        "total_equity_usd": d_pf.get("total_equity_usd"),
-        "unrealized_pnl_usd": d_pf.get("unrealized_pnl_usd"),
-        "realized_pnl_ytd": d_pf.get("realized_pnl_ytd"),
+        "total_equity_usd": d_acct.get("total_equity", d_acct.get("total_equity_usd")),
+        "unrealized_pnl_usd": d_acct.get("unrealized_pnl", d_acct.get("unrealized_pnl_usd")),
+        "realized_pnl_ytd": d_acct.get("realized_pnl_ytd"),
     }
     ctx.write("ledger-report.json", summary)
     report = [
