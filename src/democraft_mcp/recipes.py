@@ -24,6 +24,7 @@ import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from . import better_demos, covers, grid_macros, paths, real_demos
 from .texture_demo import godot_prop, godot_prop_ai
@@ -185,8 +186,7 @@ def _pixel_diff(before: Path, after: Path, out: Path) -> dict:
         if resized:
             b = b.resize(a.size)
         diff = ImageChops.difference(a, b)
-        flat = getattr(diff, "get_flattened_data", None)  # Pillow 12.1+; getdata is deprecated
-        px = list(flat()) if flat else list(diff.getdata())
+        px: Any = diff.get_flattened_data()  # (r, g, b) tuples
         n = len(px)
         total = 0
         changed = 0
