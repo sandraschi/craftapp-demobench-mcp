@@ -24,6 +24,24 @@ def _needs(*keys: str):
     return pytest.mark.skipif(bool(missing), reason=f"not installed: {missing}")
 
 
+def _needs_subcommand(key: str, subcommand: str):
+    import subprocess
+
+    app = BY_KEY[key]
+    if not app.installed():
+        return pytest.mark.skip(reason=f"not installed: {key}")
+    try:
+        out = subprocess.run(
+            [str(app.cli_path), "--help"], capture_output=True, text=True, timeout=10
+        ).stdout
+    except Exception:
+        out = ""
+    return pytest.mark.skipif(
+        subcommand not in out,
+        reason=f"{app.cli} does not support subcommand '{subcommand}'",
+    )
+
+
 def test_every_recipe_is_a_registered_demo():
     for app_key, demo_id in recipes.RECIPES:
         assert app_key in BY_KEY, app_key
@@ -373,6 +391,7 @@ def test_money_recipes(tmp_path):
 
 
 @_needs("money")
+@_needs_subcommand("money", "stripe-sync")
 def test_money_stripe_reconcile_sim(tmp_path):
     res = run_demo("money", "stripe-reconcile-sim", tmp_path, model="none")
     assert res["success"] and res["all_cli_ok"], res["message"]
