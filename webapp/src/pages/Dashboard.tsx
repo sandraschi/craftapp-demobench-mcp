@@ -43,7 +43,7 @@ function AppRow({ a }: { a: CraftApp }) {
 }
 
 export default function Dashboard() {
-	const { apps, missing, health, refresh } = useBackend();
+	const { apps, missing, health, status, refresh } = useBackend();
 	const { providers, refresh: refreshLlm } = useLlm();
 	const [kpis, setKpis] = useState<{ label: string; value: number | string }[]>(
 		[],
@@ -128,11 +128,13 @@ export default function Dashboard() {
 					<p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
 						<span className="flex items-center gap-1.5">
 							<span
-								className={`h-1.5 w-1.5 rounded-full ${health ? "bg-emerald-400" : "bg-red-400"}`}
+								className={`h-1.5 w-1.5 rounded-full ${health ? "bg-emerald-400" : status === "down" ? "bg-red-400" : "bg-zinc-500"}`}
 							/>
 							{health
 								? `${health.installed} of ${health.apps} apps installed`
-								: "backend down"}
+								: status === "down"
+									? "backend down"
+									: "connecting..."}
 						</span>
 						<span className="flex items-center gap-1.5">
 							<span

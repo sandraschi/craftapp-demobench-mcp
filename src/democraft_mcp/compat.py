@@ -28,6 +28,8 @@ import json
 import re
 import subprocess
 import time
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -205,6 +207,13 @@ def probe_version(cli_path: Path) -> dict:
     }
     _CACHE[key] = row
     return row
+
+
+def probe_versions(cli_paths: Iterable[Path]) -> None:
+    """Fill the version cache for many CLIs at once. One after the other took about 9 s for
+    35 installed apps, long enough for the UI to look dead."""
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        list(pool.map(probe_version, cli_paths))
 
 
 def _discover(cli_path: Path) -> dict:

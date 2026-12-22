@@ -5,7 +5,7 @@ import { todayLocal } from "../lib/api";
 import { useBackend } from "../store/backend";
 
 export default function Apps() {
-	const { apps } = useBackend();
+	const { apps, status } = useBackend();
 	const [q, setQ] = useState("");
 	const today = todayLocal();
 
@@ -23,6 +23,18 @@ export default function Apps() {
 	const installed = apps.filter((a) => a.installed).length;
 	const fresh = apps.filter((a) => (a.modified ?? "").startsWith(today)).length;
 	const drift = apps.filter((a) => a.drift).length;
+
+	if (!apps.length && status !== "ready")
+		return (
+			<div>
+				<h1 className="text-3xl font-bold">Craft apps</h1>
+				<p className="mt-2 text-muted" data-testid="apps-loading">
+					{status === "down"
+						? "The backend did not answer, so there is nothing to list."
+						: "Asking every installed app for its version..."}
+				</p>
+			</div>
+		);
 
 	return (
 		<div>

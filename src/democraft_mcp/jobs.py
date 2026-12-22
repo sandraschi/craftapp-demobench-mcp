@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .crafts import DEFAULT_MODEL, DemoCancelled
+from .paths import is_artifact
 
 
 def _now() -> str:
@@ -55,7 +56,7 @@ class Job:
             files = sorted(
                 str(p.relative_to(self.run_dir)).replace("\\", "/")
                 for p in self.run_dir.rglob("*")
-                if p.is_file() and p.name not in ("job.json", "events.jsonl", "run.json")
+                if is_artifact(p) and p.name not in ("job.json", "events.jsonl", "run.json")
             )
         return {
             "id": self.id,

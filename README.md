@@ -53,8 +53,8 @@ no progress theatre.
 The **ArtCraft** family: fourteen local creative apps, each a desktop alternative to an
 industry standard - CADCraft (AutoCAD), DeckCraft (PowerPoint), DesignCraft (InDesign),
 EffectCraft (After Effects), FigCraft (Figma), FilmCraft (Premiere Pro), GridCraft (Excel),
-SoundCraft (Ableton Live), WordCraft (Word), PdfCraft (Acrobat Pro), LightCraft (studio
-lighting), PhotoCraft (Photoshop), VectorCraft (Illustrator).
+SoundCraft (Ableton Live), WordCraft (Word), PdfCraft (Acrobat Pro), LightCraft
+(Lightroom), PhotoCraft (Photoshop), VectorCraft (Illustrator).
 
 Plus **ArtCraft community projects**, built by other makers to the same conventions
 (headless CLI, JSON command catalog, MCP server). The first is **SolidCraft** by Tangency Labs,
@@ -126,7 +126,7 @@ app itself lists about 40 apps and the registry is the source of truth.
 | SoundCraft | Ableton Live / Pro Tools | 2 | dry vs VST3 | [sound](docs/apps/sound.md) |
 | WordCraft | Microsoft Word | 2 | - | [word](docs/apps/word.md) |
 | PdfCraft | Acrobat Pro | 2 | - | [pdf](docs/apps/pdf.md) |
-| LightCraft | studio lighting | 1 | - | [light](docs/apps/light.md) |
+| LightCraft | Lightroom | 1 | before and after | [light](docs/apps/light.md) |
 | PhotoCraft | Photoshop | 4 | plate grade, lighthouse | [photo](docs/apps/photo.md) |
 | VectorCraft | Illustrator | 2 | - | [vector](docs/apps/vector.md) |
 | SolidCraft (community) | Autodesk Fusion | 2 | parametric bracket | [solid](docs/apps/solid.md) |

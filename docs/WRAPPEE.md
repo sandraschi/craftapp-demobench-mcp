@@ -34,7 +34,7 @@ There is also no single "ArtCraft CLI": each app ships its own binary, listed be
 | SoundCraft | Session audio: MIDI, mixing, effects, bounce | Ableton Live / Pro Tools | `soundcraft-cli.exe` |
 | WordCraft | Documents: styles, tables, DOCX/PDF | Microsoft Word | `wordcraft-cli.exe` |
 | PdfCraft | PDF combine, render, anatomy | Adobe Acrobat Pro | `pdfcraft-cli.exe` |
-| LightCraft | Scene lighting and rendering | studio lighting tools | `lightcraft-cli.exe` |
+| LightCraft | Photo library and raw developer | Lightroom | `lightcraft-cli.exe` |
 | PhotoCraft | Raster editing: layers, masks, adjustment stacks, batch | Adobe Photoshop | `photocraft-cli.exe` |
 | VectorCraft | Vector paths, gradients, text, SVG/PDF | Adobe Illustrator | `vectorcraft-cli.exe` |
 

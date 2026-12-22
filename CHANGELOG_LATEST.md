@@ -1,11 +1,17 @@
-# craftapp-demobench-mcp 0.5.1 (2026-12-16)
+# craftapp-demobench-mcp 0.5.2 (2026-12-22)
 
-0.5.0 shipped the MCP server only. This release adds the web UI to the bundle.
+Please replace 0.5.0 and 0.5.1 with this version.
 
-- **Web UI in the bundle.** Install `craftapp-demobench-mcp.mcpb`, then ask Claude to run `craft(operation="open_ui")`. It starts the dashboard on http://127.0.0.1:11246 and opens it in your browser. No Node.js, no checkout.
-- Local only: it listens on 127.0.0.1, serves nothing outside the webapp folder, and starts only when you ask for it.
-- A source checkout is unchanged (`start.bat` or `just serve` plus the Vite dev server); `just web-bundle` lets a checkout use `open_ui` as well.
+- **The 0.5.1 bundle did not install its dependencies**, so it failed to start on most machines. Fixed.
+- **Nine demos never ran their app and still reported success.** Two of them, both for Craft Anything, wrote invented measurements. They have been replaced with demos that run the engine and check its answer. Discard any earlier output of the Craft Anything demos "study-and-spec" and "oracle-check".
+- A run now counts as a success only if the engine ran and every step worked.
+- New or rewritten demos with real pictures for CADCraft, MaterialCraft, LightCraft, PdfCraft, DesignCraft, SplatCraft, DJCraft, RobotCraft, MakerCraft, WriterCraft, TravelCraft, CoderCraft, AppCraft and SportsCraft.
+- The start page no longer claims the backend is down while it reads app versions.
 
-Everything else, and the known issues, are as in 0.5.0: two money-recipe tests fail, coverage is below the 55 percent gate, and the GUI stepper works only for DevCraft on Windows.
+## Known issues
+
+- SportsCraft's demo fails on purpose: the engine predicts the same pace for 1500 m and a marathon.
+- MoneyCraft's Stripe demo fails: the commands are not in the current MoneyCraft build.
+- The GUI stepper works only for DevCraft, on Windows.
 
 Install: download `craftapp-demobench-mcp.mcpb` and open it in Claude Desktop, or run `install.ps1`.

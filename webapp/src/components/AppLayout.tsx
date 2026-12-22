@@ -97,7 +97,7 @@ export default function AppLayout() {
 	const [logs, setLogs] = useState<
 		{ ts: string; source: string; message: string }[]
 	>([]);
-	const { apps, health, refresh } = useBackend();
+	const { apps, health, status, refresh } = useBackend();
 	const loc = useLocation();
 	const nav = useNavigate();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -171,7 +171,10 @@ export default function AppLayout() {
 		apps.find((a) => a.key === craftKey)?.name ??
 		(loc.pathname.startsWith("/flows") ? "Flows" : "craftapp-demobench");
 	const core = apps.filter((a) => a.family !== "community");
-	const community = apps.filter((a) => a.family === "community");
+	const own = apps.filter((a) => a.maker === "sandraschi");
+	const community = apps.filter(
+		(a) => a.family === "community" && a.maker !== "sandraschi",
+	);
 
 	const appLink = (a: (typeof apps)[number]) => {
 		const meta = appMeta(a.key);
@@ -232,13 +235,19 @@ export default function AppLayout() {
 					<span
 						data-testid="backend-dot"
 						className={`inline-block h-1.5 w-1.5 rounded-full ${
-							health ? "bg-emerald-400" : "bg-red-400"
+							health
+								? "bg-emerald-400"
+								: status === "down"
+									? "bg-red-400"
+									: "bg-zinc-500"
 						}`}
 					/>
 					{!collapsed &&
 						(health
 							? `${health.installed} of ${health.apps} apps installed`
-							: "backend not reachable")}
+							: status === "down"
+								? "backend not reachable"
+								: "connecting...")}
 				</div>
 				<nav className="flex-1 space-y-4 overflow-y-auto px-2 pb-4">
 					<div className="space-y-0.5">
@@ -271,6 +280,16 @@ export default function AppLayout() {
 										</p>
 									)}
 									{community.map(appLink)}
+								</>
+							)}
+							{own.length > 0 && (
+								<>
+									{!collapsed && (
+										<p className="px-2 pt-3 pb-1 text-xs text-muted">
+											sandraschi
+										</p>
+									)}
+									{own.map(appLink)}
 								</>
 							)}
 						</div>

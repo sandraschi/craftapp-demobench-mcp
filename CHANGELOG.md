@@ -1,5 +1,18 @@
 # CHANGELOG.md
 
+## 0.5.2 (2026-12-22, honest runs, real pictures)
+
+- **The bundle installs its dependencies.** 0.5.1 only started where FastMCP and friends were already present (BUG-110).
+- **Demos that never ran are gone.** Nine registry entries reported success without starting their app: AppCraft, RobotCraft, WriterCraft, CoderCraft, TravelCraft, MakerCraft, SportsCraft and both Craft Anything demos. The two Craft Anything demos also wrote invented measurements, including an "oracle verdict" with made-up pixel differences. Any result you kept from them is worthless. All nine now run the engine, and most check its answer against something the bench knows independently.
+- **A run succeeds only if the engine ran and every step worked.** Before, `run_demo` returned success even when a step failed. Failures now carry `error_type` (`not_run`, `engine_error`, `wrong_result`), and `run.json` records how the run ended.
+- **Rewritten because the output was broken or blank**: CADCraft house plan, MaterialCraft brick wall, LightCraft before and after (its look presets now do something), PdfCraft portfolio, DesignCraft print check of the fleet poster, SplatCraft inspect and convert, plus a picture for DJCraft's Camelot wheel. The CAD demo no longer writes the FreeCAD box view and the separate elevation sheet.
+- ModCraft's only demo had no code behind it either; it is no longer listed (ModCraft is not installed here, so there is nothing to test a new one with).
+- LightCraft is described as what it is, a photo library and raw developer, not a lighting tool.
+- **Better covers**: the gallery shows the picture that explains a demo instead of the largest file. PDFs without a picture get their first page rendered by PdfCraft.
+- **Credit where it is due**: 18 apps by sandraschi were listed as Storytold's.
+- **Start-up**: app versions are read in parallel, and the UI says "connecting" instead of "backend not reachable" while it waits. The version shown is the real one. `.pyc` files are no longer listed as results.
+- Known failures, reported as such: SportsCraft predicts the same pace for 1500 m and a marathon; the installed MoneyCraft build has no `stripe-sync`.
+
 ## 0.5.1 (2026-12-16, webapp in the bundle)
 
 - **The release bundle now carries the web UI.** `craft(operation="open_ui")` starts the backend on 127.0.0.1:11246 when it is not running and opens the dashboard in the browser; no Node.js or checkout needed. The backend serves the built webapp at `/` (deep links such as `/craft/cad` fall back to `index.html`; `/api`, `/mcp` and `/health` are untouched, and nothing outside the webapp folder can be read).

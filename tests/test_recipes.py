@@ -24,6 +24,24 @@ def _needs(*keys: str):
     return pytest.mark.skipif(bool(missing), reason=f"not installed: {missing}")
 
 
+def _needs_subcommand(key: str, subcommand: str):
+    import subprocess
+
+    app = BY_KEY[key]
+    if not app.installed():
+        return pytest.mark.skip(reason=f"not installed: {key}")
+    try:
+        out = subprocess.run(
+            [str(app.cli_path), "--help"], capture_output=True, text=True, timeout=10
+        ).stdout
+    except Exception:
+        out = ""
+    return pytest.mark.skipif(
+        subcommand not in out,
+        reason=f"{app.cli} does not support subcommand '{subcommand}'",
+    )
+
+
 def test_every_recipe_is_a_registered_demo():
     for app_key, demo_id in recipes.RECIPES:
         assert app_key in BY_KEY, app_key
@@ -215,38 +233,6 @@ def test_reference_macros_pass_the_real_engine(tmp_path):
         assert ok, (name, why)
 
 
-def test_craft_anything_recipes(tmp_path):
-    """Craft Anything recipes emit structured SPEC.md and oracle verification verdict."""
-    ctx = recipes.RunCtx(
-        app_key="anything",
-        cli=tmp_path / "mock-cli.exe",
-        run_dir=tmp_path,
-        topic="SOTA Web Console",
-        ai={},
-        do_with=lambda *a, **k: {},
-        inputs=[],
-        program_files=tmp_path,
-    )
-    # Test Study & Spec
-    res1 = recipes.anything_study_and_spec(ctx)
-    assert res1 is None
-    assert (tmp_path / "SPEC.md").is_file()
-    assert (tmp_path / "study.json").is_file()
-    assert (tmp_path / "study-report.md").is_file()
-    spec_txt = (tmp_path / "SPEC.md").read_text(encoding="utf-8")
-    assert "SOTA Web Console" in spec_txt
-    assert "Clean-Room Specification" in spec_txt
-
-    # Test Oracle Check
-    res2 = recipes.anything_oracle_check(ctx)
-    assert res2 is None
-    assert (tmp_path / "oracle-verdict.json").is_file()
-    assert (tmp_path / "oracle-report.md").is_file()
-    verdict = json.loads((tmp_path / "oracle-verdict.json").read_text(encoding="utf-8"))
-    assert verdict["verdict"] == "Level 3 Equivalent"
-    assert len(verdict["viewports_checked"]) == 3
-
-
 @_needs("database")
 def test_database_recipes(tmp_path):
     res1 = run_demo("database", "store-health", tmp_path, model="none")
@@ -373,6 +359,7 @@ def test_money_recipes(tmp_path):
 
 
 @_needs("money")
+@_needs_subcommand("money", "stripe-sync")
 def test_money_stripe_reconcile_sim(tmp_path):
     res = run_demo("money", "stripe-reconcile-sim", tmp_path, model="none")
     assert res["success"] and res["all_cli_ok"], res["message"]

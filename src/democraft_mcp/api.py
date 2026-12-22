@@ -23,10 +23,12 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from . import __version__
-from .compat import probe_version, recorded
+from .compat import probe_version, probe_versions, recorded
+from .covers import cover, pictures
 from .crafts import APPS, BY_KEY, DEFAULT_MODEL, run_demo
 from .flows import FlowError, FlowRunner, FlowStore
 from .jobs import JobEngine
+from .paths import is_artifact
 
 logger = logging.getLogger("democraft_mcp.api")
 
@@ -177,6 +179,7 @@ def create_app(outbox: Path | None = None) -> FastAPI:
 
     @api.get("/api/crafts")
     def crafts() -> dict:
+        probe_versions([a.cli_path for a in APPS])  # in parallel; the loop below reads the cache
         apps = []
         for a in APPS:
             ver = probe_version(a.cli_path) if a.installed() else {}
@@ -439,7 +442,7 @@ def create_app(outbox: Path | None = None) -> FastAPI:
             files = sorted(
                 str(f.relative_to(run_dir)).replace("\\", "/")
                 for f in run_dir.rglob("*")
-                if f.is_file() and f.name != "run.json"
+                if is_artifact(f) and f.name != "run.json"
             )
             return {
                 "app": app,
@@ -488,7 +491,6 @@ def create_app(outbox: Path | None = None) -> FastAPI:
         tiles: list[dict] = []
         if not box.is_dir():
             return {"success": True, "tiles": []}
-        skip = ("diff", "tr1-t", "tr2-t", "f0", "frame")
         for app_dir in sorted(box.iterdir()):
             if not app_dir.is_dir() or app_dir.name.startswith("_") or app_dir.name not in BY_KEY:
                 continue
@@ -497,17 +499,10 @@ def create_app(outbox: Path | None = None) -> FastAPI:
             for run_dir in sorted(app_dir.iterdir()):
                 if not run_dir.is_dir():
                     continue
-                images = [
-                    f
-                    for f in run_dir.rglob("*")
-                    if f.is_file()
-                    and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".gif")
-                    and not any(f.name.lower().startswith(s) for s in skip)
-                    and 6_000 < f.stat().st_size < 12_000_000  # skip placeholders
-                ]
-                if not images:
+                images = pictures(run_dir)
+                best = cover(run_dir, app_dir.name)
+                if best is None:
                     continue
-                best = max(images, key=lambda f: f.stat().st_size)
                 rel = str(best.relative_to(run_dir)).replace("\\", "/")
                 demo = next((d for d in BY_KEY[app_dir.name].demos if d.id == run_dir.name), None)
                 tiles.append(
@@ -774,6 +769,11 @@ def create_app(outbox: Path | None = None) -> FastAPI:
     async def _lifespan(app: FastAPI):
         async with mcp_app.lifespan(app):
             yield
+
+    # Ask every CLI for its version while the browser is still loading the page.
+    threading.Thread(
+        target=lambda: probe_versions([a.cli_path for a in APPS]), daemon=True, name="version-probe"
+    ).start()
 
     api.router.lifespan_context = _lifespan  # type: ignore[method-assign]
 

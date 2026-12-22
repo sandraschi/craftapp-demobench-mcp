@@ -25,10 +25,9 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import __version__, paths, recipes, texture_demo
+from . import __version__, covers, paths, recipes, texture_demo
 from .compat import probe_version
 from .windows import (
-    CADCraftLiveClient,
     DeckCraftLiveClient,
     FigCraftLiveClient,
     FilmCraftLiveClient,
@@ -152,125 +151,6 @@ FREECADCMD = Path(
     or paths.FLEET_ROOT / "FreeCAD" / "bin" / "freecadcmd.exe"
 )
 FREECAD_REST = os.getenv("DEMOCRAFT_FREECAD_REST", "http://127.0.0.1:10944/api/v1/control/tool")
-
-
-def _freecad_bridge_probe(steps: list[dict]) -> None:
-    """Record freecad-mcp REST reachability (read-only, 5s). Never fails the demo."""
-    import httpx
-
-    try:
-        r = httpx.post(FREECAD_REST, json={"tool": "bim_status", "arguments": {}}, timeout=5)
-        bridge = f"freecad-mcp reachable ({r.status_code})" if r.status_code == 200 else "down"
-    except Exception as e:
-        bridge = f"unreachable ({type(e).__name__})"
-    steps.append(
-        {
-            "argv": ["freecad-mcp", "bim_status"],
-            "returncode": 0,
-            "stdout": bridge,
-            "stderr": "",
-            "ms": 0,
-            "success": True,
-            "note": "bridge probe - model build below is direct freecadcmd",
-        }
-    )
-
-
-def _freecad_iso_boxes(
-    run_dir: Path,
-    steps: list[dict],
-    name: str,
-    boxes: list[tuple[tuple, tuple]],
-    scale: float = 12.0,
-) -> bool:
-    """Build boxes in FreeCAD, fuse, TechDraw ISO view. True on real SVG output."""
-    if not FREECADCMD.is_file():
-        steps.append(
-            {
-                "argv": ["freecadcmd"],
-                "returncode": 1,
-                "stdout": "",
-                "stderr": "freecadcmd not found - set DEMOCRAFT_FREECADCMD",
-                "ms": 0,
-                "success": False,
-                "error_type": "wrappee_missing",
-            }
-        )
-        return False
-    out_svg = run_dir / f"{name}-fragments.svg"
-    script = run_dir / f"{name}_fc.py"
-    lines = [
-        "import FreeCAD, Part, TechDraw",
-        f'doc = FreeCAD.newDocument("{name}")',
-        "objs = []",
-        "i = 0",
-    ]
-    for n, (p, d) in enumerate(boxes):
-        lines += [
-            f"p{n} = {p!r}",
-            f"d{n} = {d!r}",
-            f"b = doc.addObject('Part::Box', 'Block{n}')",
-            f"b.Placement.Base = FreeCAD.Vector(*p{n})",
-            f"b.Length, b.Width, b.Height = d{n}",
-            "objs.append(b)",
-        ]
-    lines += [
-        "doc.recompute()",
-        "fused = doc.addObject('Part::MultiFuse','Solid')",
-        "fused.Shapes = objs",
-        "doc.recompute()",
-        "page = doc.addObject('TechDraw::DrawPage','Page')",
-        "template = doc.addObject('TechDraw::DrawTemplate','Template')",
-        "template.Width = 297.0",
-        "template.Height = 210.0",
-        "template.Orientation = 'Landscape'",
-        "page.Template = template",
-        "iso = doc.addObject('TechDraw::DrawViewPart','ViewIso')",
-        "iso.Source = [fused]",
-        "iso.Direction = (1,-1,1)",
-        f"iso.Scale = {scale}",
-        "page.addView(iso)",
-        "doc.recompute()",
-        f"open(r'{out_svg}', 'w').write(TechDraw.viewPartAsSvg(iso))",
-        "print('ISO-OK')",
-    ]
-    script.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    res = cli_run(FREECADCMD, [str(script)], run_dir, timeout_s=300)
-    res["argv"] = ["freecadcmd", f"{name}_fc.py"]
-    steps.append(res)
-    if not res.get("success") or not out_svg.is_file():
-        res.setdefault("note", "FreeCAD iso failed - 2D set above is the demo")
-        return False
-    frag = out_svg.read_text(encoding="utf-8")
-    (run_dir / f"{name}.svg").write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -4.5 12 9" width="720" height="540">'
-        '<rect x="-6" y="-4.5" width="12" height="9" fill="white"/>'
-        '<g fill="none" stroke="#111" stroke-width="0.08">' + frag + "</g></svg>",
-        encoding="utf-8",
-    )
-    return True
-
-
-def _freecad_iso(run_dir: Path, steps: list[dict]) -> dict:
-    """True isometric via FreeCAD: wall shell + slab, TechDraw ISO view.
-
-    Crossconnect (1-hop, soft degradation): probes the freecad-mcp REST bridge
-    first and records reachability; the model build itself runs headless
-    freecadcmd (verified, no server dependency). BIM round-trip
-    (wall JSON -> bim_create_wall -> IFC) is demo #2 once verified live.
-    """
-    _freecad_bridge_probe(steps)
-    boxes = [
-        ((0, 0, -0.15), (7.28, 5.46, 0.15)),
-        ((0, 0, 0), (7.28, 0.24, 2.6)),
-        ((0, 5.22, 0), (7.28, 0.24, 2.6)),
-        ((0, 0.24, 0), (0.24, 4.98, 2.6)),
-        ((7.04, 0.24, 0), (0.24, 4.98, 2.6)),
-    ]
-    ok = _freecad_iso_boxes(run_dir, steps, "iso", boxes)
-    if not ok:
-        return {"success": False, "message": "FreeCAD iso failed - 2D set above is the demo"}
-    return {"success": True, "message": "true isometric rendered"}
 
 
 def _fit_viewbox(svg_path, frag_path) -> None:
@@ -457,12 +337,12 @@ PDF_TOPICS: tuple[str, ...] = (
 LIGHT_TOPICS: tuple[str, ...] = (
     "Punchy daylight",
     "Moody evening",
-    "Warm print",
-    "Cool screen",
     "High contrast",
     "Soft pastel",
     "B&W conversion",
     "Vivid color",
+    "Faded film",
+    "Late night",
 )
 
 
@@ -483,14 +363,14 @@ PHOTO_TOPICS: tuple[str, ...] = (
 VECTOR_TOPICS: tuple[str, ...] = PHOTO_TOPICS
 
 MATERIAL_TOPICS: tuple[str, ...] = (
-    "Red brick wall with aged mortar",
-    "Polished Carrara marble tiles",
-    "Weathered board-formed concrete",
-    "Exterior timber cladding slats",
-    "Corrugated rusted iron plates",
-    "Hexagonal paving stone tiles",
-    "Brushed bronze architectural panel",
-    "Terracotta roof tiles with moss",
+    "Vienna brick",
+    "Marble tiles",
+    "Slate",
+    "Sandstone",
+    "Glazed blue tiles",
+    "Dark basalt",
+    "Terracotta",
+    "Jade glaze",
 )
 MATERIAL_PROMPT = (
     "Describe procedural material parameters for '{topic}' as JSON: "
@@ -508,7 +388,7 @@ class CraftApp:
     clone_of: str = ""
     description: str = ""
     gaps: tuple[str, ...] = ()
-    family: str = "core"  # core (Storytold ArtCraft) | community (third-party members)
+    family: str = "core"  # core (Storytold ArtCraft) | community (everyone else)
     maker: str = "Storytold"
     install_dir: str = ""  # Program Files folder when it differs from name
 
@@ -546,9 +426,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "house-plan",
-                "Demo 1: small house set (pick a type)",
-                "Scripted metric plan (rooms, labels, dims) + south elevation: "
-                "DXF, PNG, PDF, SVG. Topic titles the sheet. 2D engine: no true isometric.",
+                "Demo 1: Small Japanese house (name it)",
+                "Draws a dimensioned plan with walls, tatami, doors and a room schedule, "
+                "command by command. Writes DXF, PNG, PDF and SVG.",
                 "List rooms of a small Japanese house plan (genkan, washitsu, "
                 "engawa, LD, bath) as JSON list of {room, note}. No prose.",
                 topics=CAD_TOPICS,
@@ -607,10 +487,9 @@ APPS: tuple[CraftApp, ...] = (
             ),
             Demo(
                 "fleet-poster-a2",
-                "Demo 2: Fleet Exhibition Poster A2 (Glossy 300 DPI)",
-                "Generates the official ISO 216 A2 (420 x 594 mm) full-color exhibition "
-                "poster for all 28 Craft engines, complete with crop marks, CMYK-grade "
-                "layout, and 300 DPI printmaster PNG for shop printing.",
+                "Demo 2: Is the fleet poster ready for the printer?",
+                "Runs the PDF/X-4 check on the A2 poster and on a fresh export of the sample "
+                "magazine, and lists what a print shop would reject.",
                 "",
                 "cli",
                 live=True,
@@ -820,11 +699,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "facade-material",
-                "Demo 1: Architectural facade material",
-                "Synthesizes a procedural architectural material package (.mcraft) "
-                "from a template (brick wall, marble, stone tiles, or metal), cooks "
-                "the PBR channels (albedo, normal, roughness, metallic, height, AO), "
-                "and renders a 3D beauty pass (--hq) on a material ball primitive.",
+                "Demo 1: A brick wall on a sphere (pick a wall)",
+                "Builds a material graph from a brick pattern, cooks the PBR maps and "
+                "renders them with real displacement.",
                 "Describe architectural material parameters as JSON. No prose.",
                 "cli",
                 topics=MATERIAL_TOPICS,
@@ -899,9 +776,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "portfolio",
-                "Demo 1: portfolio PDF (pick a subject)",
-                "Combine demo PDFs into one portfolio + thumbnail render; "
-                "local AI names the sections for your subject, saved as brief.md.",
+                "Demo 1: Bind a magazine and a letter",
+                "DesignCraft sets a magazine, WordCraft writes a letter, PdfCraft combines "
+                "them and renders the pages.",
                 "Name 4 portfolio sections for craft demo outputs as JSON list. No prose.",
                 topics=PDF_TOPICS,
                 topic_prompt="Name 4 portfolio sections for '{topic}' documents "
@@ -933,9 +810,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "grade-pelican",
-                "Demo 1: grade with intent (pick one)",
-                "Grade pass over the demo PNG; local AI suggests tweaks for "
-                "your intent, saved as brief.md.",
+                "Demo 1: Develop a picture, before and after",
+                "Imports a picture, applies auto tone and a little vibrance, exports it and "
+                "shows both halves side by side.",
                 "Suggest exposure/contrast/saturation tweaks for a flat PNG "
                 "as JSON {exposure, contrast, saturation, note}. No prose.",
                 topics=LIGHT_TOPICS,
@@ -1074,10 +951,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "study-and-spec",
-                "Demo 1: Clean-room study and specification",
-                "Observes an app, website or file without inspecting proprietary code; "
-                "extracts visual tokens, typography, routes, and layout, then emits "
-                "a formal clean-room engineering specification (SPEC.md).",
+                "Demo 1: What is mystery.bin?",
+                "Hands the engine a renamed program and compares its answer with facts the "
+                "bench read from the file.",
                 "",
                 "cli",
                 live=True,
@@ -1085,10 +961,9 @@ APPS: tuple[CraftApp, ...] = (
             ),
             Demo(
                 "oracle-check",
-                "Demo 2: Oracle verification and perceptual diff",
-                "Runs loopback headless verification comparing the target against "
-                "the reconstructed clone across 3 responsive viewports, computing "
-                "perceptual pixel diffs and route parity verdict.",
+                "Demo 2: Spot the difference, to the pixel",
+                "Two pictures differ by a number of pixels the bench chose. The engine has "
+                "to count exactly that many.",
                 "",
                 "cli",
                 added="2026-11-01",
@@ -1135,8 +1010,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "virt",
@@ -1173,8 +1048,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "rev",
@@ -1210,8 +1085,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "doc",
@@ -1247,8 +1122,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "file",
@@ -1285,8 +1160,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "git",
@@ -1322,8 +1197,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "container",
@@ -1361,8 +1236,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-05",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "book",
@@ -1434,8 +1309,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-05",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "app",
@@ -1445,9 +1320,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "build-layout",
-                "Demo 1: Synthesize adaptive responsive layout",
-                "Synthesizes an adaptive multi-pane dashboard layout with reactive widgets "
-                "and data bindings.",
+                "Demo 1: A club register from one command",
+                "Generates a membership app from a blueprint, then opens the database it "
+                "wrote and reads back every table, column and row.",
                 "",
                 "cli",
                 live=True,
@@ -1465,8 +1340,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-05",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "robot",
@@ -1476,17 +1351,17 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "robot-kinematics",
-                "Demo 1: Saschibot and NoriRobotics 3D kinematics reachability",
-                "Evaluates forward kinematics and reachability envelopes for Saschibot "
-                "and Nori A3 in virtual space.",
+                "Demo 1: A LIDAR scan and a way through the flat",
+                "Simulates a 360 degree scan of the built-in floor plan and plans a route. "
+                "The bench checks that the route avoids the furniture. No robot moves.",
                 "",
                 "cli",
                 live=True,
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "money",
@@ -1515,8 +1390,8 @@ APPS: tuple[CraftApp, ...] = (
                 added="2026-11-05",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "dj",
@@ -1628,20 +1503,9 @@ APPS: tuple[CraftApp, ...] = (
         "ModCraft",
         "modcraft-cli.exe",
         "Modding and binary reverse engineering, patch pipelines, hook inject.",
-        (
-            Demo(
-                "patch-analysis",
-                "Demo 1: Binary symbol mapping and hooking dry-run",
-                "Analyzes executable sections, maps virtual function tables, "
-                "and verifies patch safety.",
-                "",
-                "cli",
-                live=True,
-                added="2026-11-04",
-            ),
-        ),
-        family="core",
-        maker="Storytold",
+        (),  # not installed here, and its only demo had no code behind it
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "writer",
@@ -1651,17 +1515,17 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "character-graph",
-                "Demo 1: Narrative arc timeline and entity relation graph",
-                "Generates entity relation graphs, pacing curves, and continuity audits "
-                "for long-form prose.",
+                "Demo 1: Story arcs of three genres",
+                "Asks for beat sheets in three genres and draws the emotional curve the "
+                "engine assigns to each scene.",
                 "",
                 "cli",
                 live=True,
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "coder",
@@ -1671,17 +1535,17 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "ast-refactor",
-                "Demo 1: Multi-crate AST inspection and MCP tool calling",
-                "Parses workspace crates, inspects syntax trees, and invokes MCP servers "
-                "for static diagnostics.",
+                "Demo 1: Reading its own test bench",
+                "Lists functions and classes in this program's source and compares the "
+                "result with Python's own parser.",
                 "",
                 "cli",
                 live=True,
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "travel",
@@ -1691,17 +1555,17 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "itinerary-opt",
-                "Demo 1: Multi-city multimodal itinerary optimization",
-                "Optimizes multimodal routes, layover buffers, and regional transit costs "
-                "across destinations.",
+                "Demo 1: Japan, stop by stop",
+                "Plans a route, draws it from the coordinates and measures the distance "
+                "again to check the engine.",
                 "",
                 "cli",
                 live=True,
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "maker",
@@ -1711,17 +1575,17 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "gcode-nesting",
-                "Demo 1: Sheet metal 2D nesting and toolpath generation",
-                "Nests 2D sheet metal profiles with kerf compensation and computes "
-                "optimized laser toolpaths.",
+                "Demo 1: One safe toolpath, one sabotaged",
+                "Checks an engraving job, then the same job with two planted faults. The "
+                "linter has to pass the first and catch both faults in the second.",
                 "",
                 "cli",
                 live=True,
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "sports",
@@ -1731,17 +1595,17 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "training-load",
-                "Demo 1: Biomechanical load and aerobic strain evaluation",
-                "Evaluates power-duration curves, heart-rate zones, and acute-to-chronic "
-                "training load ratios.",
+                "Demo 1: Race times from one form",
+                "Predicts five distances for the built-in demo athlete and draws the load of "
+                "a training week. Fails when the predictions make no sense.",
                 "",
                 "cli",
                 live=True,
                 added="2026-11-04",
             ),
         ),
-        family="core",
-        maker="Storytold",
+        family="community",
+        maker="sandraschi",
     ),
     CraftApp(
         "splat",
@@ -1752,9 +1616,9 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "info-inspect",
-                "Demo 1: 3D Gaussian Splat inspection & bounds",
-                "Fast header inspection of PLY/SPZ files: extracts vertex count, "
-                "SH degrees, and scene bounding box.",
+                "Demo 1: Count the stars",
+                "The bench writes a galaxy of 40,000 splats; the engine has to count them "
+                "and render the view.",
                 "",
                 "cli",
                 live=True,
@@ -1762,9 +1626,8 @@ APPS: tuple[CraftApp, ...] = (
             ),
             Demo(
                 "convert-spz",
-                "Demo 2: Compact SPZ format compression",
-                "Compresses uncompressed 3D Gaussian Splat PLY files into compact SPZ format, "
-                "measuring compression ratio.",
+                "Demo 2: The same galaxy, a fraction of the file",
+                "Converts the galaxy to SPZ, renders both files and compares their size.",
                 "",
                 "cli",
                 live=True,
@@ -1792,7 +1655,7 @@ APPS: tuple[CraftApp, ...] = (
             ),
         ),
         family="community",
-        maker="Storytold / Fleet",
+        maker="sandraschi",
     ),
 )
 
@@ -1900,11 +1763,11 @@ HERO: dict[str, dict[str, object]] = {
         ),
     },
     "light": {
-        "clone_of": "Blender / Cinema 4D (lighting)",
-        "description": "Scene lighting and rendering from the command surface.",
+        "clone_of": "Adobe Lightroom",
+        "description": "Photo library and raw developer: import, develop, export from the CLI.",
         "gaps": (
-            "No material or HDRI authoring in the catalog",
-            "No bake pipeline",
+            "Slow headless: 8 to 15 s for one 1200 px picture (0.23.0, December 2026)",
+            "This bench only tries auto tone and five sliders, not raw files or masks",
         ),
     },
     "pdf": {
@@ -2315,12 +2178,13 @@ def _write_manifest(
     started_at: str,
     inputs: list[str] | None = None,
     focus: dict | None = None,
+    outcome: dict | None = None,
 ) -> dict:
-    """Provenance for one run: what ran, when, which files, and which build."""
+    """Provenance for one run: what ran, when, which files, which build, and how it ended."""
     files = sorted(
         str(f.relative_to(run_dir)).replace("\\", "/")
         for f in run_dir.rglob("*")
-        if f.is_file() and f.name != "run.json"
+        if paths.is_artifact(f) and f.name != "run.json"
     )
     data = {
         "app": app_key,
@@ -2333,6 +2197,11 @@ def _write_manifest(
         "democraft": __version__,
         "engine": _engine_stamp(app_key),
     }
+    if outcome is not None:
+        data["success"] = bool(outcome.get("success"))
+        data["message"] = str(outcome.get("message", ""))[:400]
+        if outcome.get("error_type"):
+            data["error_type"] = outcome["error_type"]
     if focus is not None:
         data["focus"] = focus
     (run_dir / "run.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
@@ -2461,7 +2330,7 @@ def run_demo(
                 }
             )
         _write_manifest(run_dir, app_key, demo_id, topic, started_at, [], focus=focus_info)
-        arts = [str(p) for p in sorted(run_dir.rglob("*")) if p.is_file()]
+        arts = [str(p) for p in sorted(run_dir.rglob("*")) if paths.is_artifact(p)]
         return {
             "success": bool(res.get("success")),
             "message": f"{app.name} capability map written ({len(text)} chars).",
@@ -2522,7 +2391,7 @@ def run_demo(
             res["app"] = exe.stem.replace("-cli", "")
         steps.append(res)
         for f in sorted(run_dir.rglob("*")):
-            if f.is_file() and str(f) not in artifacts:
+            if paths.is_artifact(f) and str(f) not in artifacts:
                 artifacts.append(str(f))
         if on_step:
             on_step(
@@ -2542,6 +2411,23 @@ def run_demo(
     def do(argv: list[str]) -> dict:
         return do_with(app.cli_path, argv)
 
+    def _close(res: dict) -> dict:
+        """Record the outcome and hand it back with everything that was produced."""
+        res.setdefault("success", False)
+        manifest = _write_manifest(
+            run_dir, app_key, demo_id, topic, started_at, inputs, focus=focus_info, outcome=res
+        )
+        res.update(
+            ai_step=ai,
+            cli_steps=steps,
+            artifacts=sorted({str(f) for f in run_dir.rglob("*") if paths.is_artifact(f)}),
+            all_cli_ok=bool(steps) and all(s.get("success") for s in steps),
+            run_dir=str(run_dir),
+            focus=focus_info,
+            engine=manifest.get("engine"),
+        )
+        return res
+
     k = app_key
     recipe = recipes.RECIPES.get((k, demo.id))
     if recipe is not None:
@@ -2560,118 +2446,10 @@ def run_demo(
             )
         )
         if early is not None:
-            return early
-    elif k == "cad":
-        plan = [
-            ["style", '{"name": "ArialTT", "font": "Arial"}'],
-            [
-                "dimstyle",
-                '{"name": "ISO-25", "DIMTXT": 0.25, "arrowSize": 0.3, "DIMTXSTY": "ArialTT"}',
-            ],
-            ["rectang", '{"p1": [0, 0], "p2": [7.28, 0.24]}'],
-            ["rectang", '{"p1": [0, 5.22], "p2": [7.28, 5.46]}'],
-            ["rectang", '{"p1": [0, 0.24], "p2": [0.24, 5.22]}'],
-            ["rectang", '{"p1": [7.04, 0.24], "p2": [7.28, 5.22]}'],
-            ["rectang", '{"p1": [1.82, 0.24], "p2": [1.94, 2.06]}'],
-            ["rectang", '{"p1": [0.24, 1.94], "p2": [7.04, 2.06]}'],
-            ["rectang", '{"p1": [3.64, 2.06], "p2": [3.76, 5.22]}'],
-            ["rectang", '{"p1": [5.46, 0.24], "p2": [5.58, 2.06]}'],
-            ["hatch", '{"points": [[3.64, 0.12]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[3.64, 5.34]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[0.12, 2.7]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[7.16, 2.7]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[1.88, 1.0]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[3.0, 2.0]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[3.7, 3.6]], "pattern": "SOLID"}'],
-            ["hatch", '{"points": [[5.52, 1.0]], "pattern": "SOLID"}'],
-            [
-                "mtext",
-                '{"at": [1.03, 1.0], "text": "genkan", "height": 0.16, '
-                '"style": "ArialTT", "align": "center"}',
-            ],
-            [
-                "mtext",
-                '{"at": [3.7, 1.0], "text": "hall", "height": 0.2, '
-                '"style": "ArialTT", "align": "center"}',
-            ],
-            [
-                "mtext",
-                '{"at": [1.94, 3.64], "text": "washitsu", "height": 0.2, '
-                '"style": "ArialTT", "align": "center"}',
-            ],
-            [
-                "mtext",
-                '{"at": [5.4, 3.64], "text": "LD", "height": 0.2, '
-                '"style": "ArialTT", "align": "center"}',
-            ],
-            [
-                "mtext",
-                '{"at": [6.31, 1.0], "text": "bath", "height": 0.2, '
-                '"style": "ArialTT", "align": "center"}',
-            ],
-            [
-                "table",
-                '{"at": [8.0, 5.4], "rows": 5, "cols": 2, "title": "Room schedule", '
-                '"header": ["Room", "Finish"], "cells": [["genkan", "stone"], '
-                '["hall", "wood"], ["washitsu", "tatami"], ["LD", "wood"], '
-                '["bath", "tile"]]}',
-            ],
-            ["mleader", '{"points": [[5.0, 5.46], [5.0, 6.2]], "text": "window w1.5"}'],
-            ["dimlinear", '{"p1": [0, 0], "p2": [7.28, 0], "at": [3.64, -1.2]}'],
-            ["dimlinear", '{"p1": [0, 0], "p2": [0, 5.46], "at": [-0.6, 2.73]}'],
-        ]
-        if topic:
-            import json as _json
-
-            plan.insert(
-                0,
-                ["text", _json.dumps({"at": [0, 6.6], "text": topic[:40], "height": 0.3})],
-            )
-
-        # Hands-in live streaming to CADCraft GUI
-        cad_client = CADCraftLiveClient() if focus else None
-        if cad_client and cad_client.connect():
-            import json as _json
-            import time as _time
-
-            cad_client.execute_command("cmdline.input", {"text": "METRIC"})
-            for cid, params in plan[:10]:
-                try:
-                    p = _json.loads(params) if isinstance(params, str) else params
-                    cad_client.execute_command(cid, p)
-                    _time.sleep(0.3)
-                except Exception:
-                    pass
-
-        argv: list[str] = ["run", "--metric"]
-        for cid, params in plan:
-            argv += ["--cmd", f"{cid} {params}"]
-        do([*argv, "--save", "house.dxf", "--export", "house-plan.png"])
-        do(["convert", "house.dxf", "house-plan.pdf"])
-        do(["convert", "house.dxf", "house-plan.svg"])
-        do(["info", "house.dxf"])
-        if focus:
-            open_file_in_gui(app.cli_path, run_dir / "house.dxf")
-        if cad_client:
-            cad_client.close()
-        elev = [
-            ["line", '{"points": [[-1, 0], [8.28, 0]]}'],
-            ["rectang", '{"p1": [0, 0], "p2": [7.28, 2.6]}'],
-            ["line", '{"points": [[-0.5, 2.6], [3.64, 4.1]]}'],
-            ["line", '{"points": [[3.64, 4.1], [7.78, 2.6]]}'],
-            ["rectang", '{"p1": [1.0, 1.0], "p2": [2.5, 2.0]}'],
-            ["rectang", '{"p1": [4.5, 0], "p2": [5.5, 2.1]}'],
-            ["text", '{"at": [3.64, 4.5], "text": "SOUTH ELEVATION", "height": 0.25}'],
-            ["dimlinear", '{"p1": [0, 0], "p2": [7.28, 0], "at": [3.64, -0.6]}'],
-        ]
-        argv = ["run", "--metric"]
-        for cid, params in elev:
-            argv += ["--cmd", f"{cid} {params}"]
-        do([*argv, "--save", "elevation-south.dxf", "--export", "elevation-south.png"])
-        do(["convert", "elevation-south.dxf", "elevation-south.pdf"])
-        iso = _freecad_iso(run_dir, steps)
-        if isinstance(iso, dict) and iso.get("success"):
-            do(["convert", "iso.svg", "iso.png"])
+            # A recipe that stopped still leaves its trace: steps, files and the reason.
+            early.setdefault("app", app_key)
+            early.setdefault("demo", demo_id)
+            return _close(early)
     elif k == "deck" and demo.id == "transition-reel":
         import json as _json
 
@@ -3458,39 +3236,6 @@ def run_demo(
             open_file_in_gui(app.cli_path, target_doc)
         if word_client:
             word_client.close()
-    elif k == "pdf":
-        src = run_dir / "brief.pdf"
-        if not src.is_file():
-            (run_dir / "seed.md").write_text(
-                "# portfolio seed\n\nBuilt for the combine demo.\n", encoding="utf-8"
-            )
-            wc = PROGRAM_FILES / "WordCraft" / "wordcraft-cli.exe"
-            if wc.is_file():
-                steps.append(cli_run(wc, ["convert", "seed.md", "brief.pdf"], run_dir))
-            else:
-                return {
-                    "success": False,
-                    "message": "needs WordCraft seed PDF",
-                    "error_type": "wrappee_missing",
-                }
-        do(["combine", "brief.pdf", "brief.pdf", "--out", "portfolio.pdf"])
-        if (run_dir / "portfolio.pdf").is_file():
-            do(["render", "portfolio.pdf", "--page", "1", "--out", "thumb.png"])
-            do(["info", "portfolio.pdf"])
-    elif k == "light":
-        src = run_dir / "grade-in.png"
-        if not src.is_file():
-            return {
-                "success": False,
-                "message": "light demo needs an input PNG in the run dir",
-                "error_type": "needs_input",
-                "recovery": "Run the fig demo, copy landing.png here as grade-in.png, retry.",
-            }
-        cmds = cli_run(app.cli_path, ["commands", "--json"], run_dir)
-        if not cmds.get("success"):
-            cmds = cli_run(app.cli_path, ["commands"], run_dir)
-        steps.append(cmds)
-        do(["run", "--import", "grade-in.png", "develop.auto", "app.export", "path=grade-out.png"])
     elif k == "photo" and demo.id == "plate-grade":
         src = Path(__file__).resolve().parents[2] / "assets" / "photo" / "isle-of-the-dead.jpg"
         if not src.is_file():
@@ -3721,24 +3466,27 @@ def run_demo(
                 open_file_in_gui(app.cli_path, target_open)
         if live_client:
             live_client.close()
-    manifest = _write_manifest(
-        run_dir, app_key, demo_id, topic, started_at, inputs, focus=focus_info
-    )
-    artifacts = sorted({str(f) for f in run_dir.rglob("*") if f.is_file()})
-    ok_cli = all(s.get("success") for s in steps) if steps else False
-    msg = f"{app.name}/{demo.id}: {len(steps)} CLI steps, {len(artifacts)} artifacts"
-    if not ok_cli:
-        msg += " (a CLI step reported an engine error - see steps, nothing faked)"
-    return {
-        "success": True,
-        "message": msg,
+    if covers.cover(run_dir, app_key) is None:
+        # Documents have no picture of their own: let PdfCraft render the first page.
+        pdf = max(run_dir.glob("*.pdf"), key=lambda f: f.stat().st_size, default=None)
+        viewer = PROGRAM_FILES / "PdfCraft" / "pdfcraft-cli.exe"
+        if pdf is not None and viewer.is_file():
+            do_with(viewer, ["render", pdf.name, "--page", "1", "--out", "cover.png"])
+    count = len([f for f in run_dir.rglob("*") if paths.is_artifact(f)])
+    failed = [s for s in steps if not s.get("success")]
+    out = {
+        "success": bool(steps) and not failed,
+        "message": f"{app.name}/{demo.id}: {len(steps)} CLI steps, {count} artifacts",
         "app": app_key,
         "demo": demo_id,
-        "ai_step": ai,
-        "cli_steps": steps,
-        "artifacts": artifacts,
-        "all_cli_ok": ok_cli,
-        "run_dir": str(run_dir),
-        "focus": focus_info,
-        "engine": manifest.get("engine"),
     }
+    if not steps:
+        # Nine demos once passed this way. A demo that never starts its app has not run.
+        out["message"] = f"{app.name}/{demo.id} never started {app.name}, so nothing was shown"
+        out["error_type"] = "not_run"
+    elif failed:
+        verb = " ".join(str(x) for x in (failed[0].get("argv") or [])[:2])
+        out["message"] += f"; {len(failed)} failed, first: {verb}"
+        out["error_type"] = "engine_error"
+        out["recovery"] = "Read the failed step's stderr; files from the good steps are kept."
+    return _close(out)

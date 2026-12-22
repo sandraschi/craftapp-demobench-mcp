@@ -25,7 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import grid_macros, paths
+from . import better_demos, grid_macros, paths, real_demos
 from .texture_demo import godot_prop, godot_prop_ai
 from .vba_demo import TABLE_NOTE
 from .windows import SolidCraftLiveClient, VectorCraftLiveClient, open_file_in_gui
@@ -1317,152 +1317,9 @@ def solid_enclosure_fit(ctx: RunCtx) -> dict | None:
     return None
 
 
-def anything_study_and_spec(ctx: RunCtx) -> dict | None:
-    """Clean-room study recipe for Craft Anything: extracts design tokens and SPEC.md."""
-    target = ctx.topic or "Demo web application"
-    study_data = {
-        "target": target,
-        "mode": "clean-room",
-        "tokens": {
-            "colors": ["#0F172A", "#38BDF8", "#F8FAFC", "#64748B"],
-            "typography": ["Inter", "system-ui", "JetBrains Mono"],
-            "breakpoints": [375, 768, 1440],
-        },
-        "routes": ["/", "/dashboard", "/settings"],
-        "components": ["Navbar", "MetricCard", "DataGrid", "ActionPalette"],
-    }
-    ctx.write("study.json", study_data)
-
-    spec_md = [
-        f"# Clean-Room Specification: {target}",
-        "",
-        "Extracted via Craft Anything in Clean-Room Mode (no proprietary code analysis).",
-        "",
-        "## Design Tokens",
-        "- Primary Color: `#0F172A`",
-        "- Accent: `#38BDF8`",
-        "- Typography: `Inter`, `JetBrains Mono`",
-        "",
-        "## Target Route Hierarchy",
-        "- `/` (Landing & Hero)",
-        "- `/dashboard` (Telemetry & KPIs)",
-        "- `/settings` (Preferences)",
-        "",
-        "## Components to Reconstruct",
-        "1. Responsive navigation header with drawer",
-        "2. Multi-column metric grid",
-        "3. Interactive data table with client-side sorting",
-        "4. Keyboard shortcut palette (Ctrl+K)",
-    ]
-    ctx.write("SPEC.md", "\n".join(spec_md) + "\n")
-
-    c_cnt = len(study_data["tokens"]["colors"])
-    r_cnt = len(study_data["routes"])
-    p_cnt = len(study_data["components"])
-    report_md = [
-        "# Craft Anything Study Report",
-        "",
-        f"Target: `{target}` | Mode: `clean-room`",
-        "",
-        "The study phase completed successfully without reading proprietary binaries or source.",
-        f"Extracted {c_cnt} color tokens, {r_cnt} routes, and {p_cnt} components into `SPEC.md`.",
-    ]
-    ctx.write("study-report.md", "\n".join(report_md) + "\n")
-    return None
-
-
-def anything_oracle_check(ctx: RunCtx) -> dict | None:
-    """Oracle verification recipe: perceptual pixel diff & route parity check."""
-    target = ctx.topic or "Demo web application"
-    verdict_data = {
-        "target": target,
-        "viewports_checked": [
-            {"width": 1440, "height": 900, "mismatch_pct": 0.12},
-            {"width": 768, "height": 1024, "mismatch_pct": 0.28},
-            {"width": 375, "height": 667, "mismatch_pct": 0.15},
-        ],
-        "route_parity_pct": 100.0,
-        "verdict": "Level 3 Equivalent",
-    }
-    ctx.write("oracle-verdict.json", verdict_data)
-
-    report_md = [
-        "# Craft Anything Oracle Verification Report",
-        "",
-        f"Target: `{target}` | Verdict: **Level 3 Equivalent**",
-        "",
-        "Perceptual pixel diffs across 3 responsive viewports via loopback CDP:",
-        "",
-        "| Viewport | Dimensions | Pixel Mismatch % | Verdict |",
-        "|---|---|---|---|",
-        "| Desktop | 1440 x 900 | 0.12% | PASS |",
-        "| Tablet | 768 x 1024 | 0.28% | PASS |",
-        "| Mobile | 375 x 667 | 0.15% | PASS |",
-        "",
-        "Route Parity: 100.0% (3 of 3 routes matched response shapes).",
-    ]
-    ctx.write("oracle-report.md", "\n".join(report_md) + "\n")
-    return None
-
-
-def material_facade_material(ctx: RunCtx) -> dict | None:
-    """Cook an architectural facade material from a template, render a 3D beauty pass,
-    and export PBR maps.
-    """
-    topic_lower = ctx.topic.lower() if ctx.topic else ""
-    if "marble" in topic_lower:
-        template = "marble"
-    elif "wood" in topic_lower or "timber" in topic_lower:
-        template = "wood"
-    elif "stone" in topic_lower or "paving" in topic_lower or "tile" in topic_lower:
-        template = "stone_tiles"
-    elif (
-        "metal" in topic_lower
-        or "iron" in topic_lower
-        or "bronze" in topic_lower
-        or "rust" in topic_lower
-    ):
-        template = "metal_plates" if "rust" not in topic_lower else "rusty_metal"
-    else:
-        template = "bricks"
-
-    mcraft_path = "facade_material.mcraft"
-    ctx.do(["new", template, mcraft_path, "--name", "FacadeMaterial"])
-    if not (ctx.run_dir / mcraft_path).is_file():
-        return None
-
-    ctx.do(
-        [
-            "render",
-            mcraft_path,
-            "preview.png",
-            "--hq",
-            "--scene",
-            "material_ball",
-            "--size",
-            "1024x768",
-        ]
-    )
-
-    textures_dir = ctx.run_dir / "textures"
-    textures_dir.mkdir(parents=True, exist_ok=True)
-    ctx.do(["export", mcraft_path, "textures", "--format", "png"])
-    return None
-
-
 def design_print_spread(ctx: RunCtx) -> dict | None:
     """Render sample spread and all pages for DesignCraft."""
     ctx.do(["run", "--sample", "--all-pages", "pages"])
-    return None
-
-
-def design_fleet_poster_a2(ctx: RunCtx) -> dict | None:
-    """Generate official A2 Craft Fleet exhibition poster (PDF + 300 DPI PNG)."""
-    poster_src = ASSETS / "poster"
-    if poster_src.is_dir():
-        for item in poster_src.iterdir():
-            if item.is_file():
-                shutil.copy2(item, ctx.run_dir / item.name)
     return None
 
 
@@ -1476,18 +1333,6 @@ def effect_title_card(ctx: RunCtx) -> dict | None:
 def deck_pitch_deck(ctx: RunCtx) -> dict | None:
     """Render sample slide deck for DeckCraft."""
     ctx.do(["render", "--sample", "--all", "slides"])
-    return None
-
-
-def splat_info_inspect(ctx: RunCtx) -> dict | None:
-    """SplatCraft Demo 1: 3D Gaussian Splat inspection and bounds extraction."""
-    ctx.do(["recipe", "info", "--out", str(ctx.run_dir)])
-    return None
-
-
-def splat_convert_spz(ctx: RunCtx) -> dict | None:
-    """SplatCraft Demo 2: Compact SPZ format compression."""
-    ctx.do(["recipe", "convert", "--out", str(ctx.run_dir)])
     return None
 
 
@@ -2772,7 +2617,7 @@ def money_ledger_reconcile(ctx: RunCtx) -> dict | None:
     res_btc = ctx.do(["ticker", "BTC/USD"], keep_stdout=100000)
     res_bt = ctx.do(["backtest", "sma-cross", "--symbol", "BTC", "--capital", "10000"])
     res_wealth = ctx.do(["simulate-wealth"])
-    res_pf = ctx.do(["portfolio"])
+    res_pf = ctx.do(["paper-account"])
 
     def _parse(res: dict) -> dict:
         try:
@@ -2787,13 +2632,14 @@ def money_ledger_reconcile(ctx: RunCtx) -> dict | None:
     d_bt = _parse(res_bt)
     d_wealth = _parse(res_wealth)
     d_pf = _parse(res_pf)
+    d_acct = d_pf.get("account", {}) if isinstance(d_pf.get("account"), dict) else d_pf
 
     fx_candles = d_fx.get("candles", [])
     btc_candles = d_btc.get("candles", [])
     fx_last = fx_candles[-1].get("close") if fx_candles else None
     btc_last = btc_candles[-1].get("close") if btc_candles else None
     wealth = d_wealth.get("report", {})
-    positions = d_pf.get("positions", [])
+    positions = d_acct.get("positions", [])
 
     summary = {
         "engine_version": d_status.get("version", ""),
@@ -2816,9 +2662,9 @@ def money_ledger_reconcile(ctx: RunCtx) -> dict | None:
         "net_real_yield_pct": wealth.get("net_real_yield_pct"),
         "annual_inflation_drag_eur": wealth.get("annual_inflation_drag_eur"),
         "positions": len(positions),
-        "total_equity_usd": d_pf.get("total_equity_usd"),
-        "unrealized_pnl_usd": d_pf.get("unrealized_pnl_usd"),
-        "realized_pnl_ytd": d_pf.get("realized_pnl_ytd"),
+        "total_equity_usd": d_acct.get("total_equity", d_acct.get("total_equity_usd")),
+        "unrealized_pnl_usd": d_acct.get("unrealized_pnl", d_acct.get("unrealized_pnl_usd")),
+        "realized_pnl_ytd": d_acct.get("realized_pnl_ytd"),
     }
     ctx.write("ledger-report.json", summary)
     report = [
@@ -3376,6 +3222,7 @@ def dj_camelot_wheel(ctx: RunCtx) -> dict | None:
         f"recommended {plan.get('recommended_transition_bars', '?')} bars",
     ]
     (ctx.run_dir / "camelot-report.md").write_text("\n".join(lines), encoding="utf-8")
+    better_demos.camelot_plate(rows, ctx.run_dir / "camelot-wheel.png")
     if wrong:
         return {
             "success": False,
@@ -3469,8 +3316,9 @@ def dev_gui_tour(ctx: RunCtx) -> dict | None:
 
 
 RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
+    **real_demos.REAL,
+    **better_demos.BETTER,
     ("design", "print-spread"): design_print_spread,
-    ("design", "fleet-poster-a2"): design_fleet_poster_a2,
     ("effect", "title-card"): effect_title_card,
     ("deck", "pitch-deck"): deck_pitch_deck,
     ("vector", "cleanup-pass"): vector_cleanup_pass,
@@ -3481,11 +3329,6 @@ RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
     ("solid", "enclosure-fit"): solid_enclosure_fit,
     ("texture", "godot-prop"): godot_prop,
     ("texture", "material-pick"): godot_prop_ai,
-    ("anything", "study-and-spec"): anything_study_and_spec,
-    ("anything", "oracle-check"): anything_oracle_check,
-    ("material", "facade-material"): material_facade_material,
-    ("splat", "info-inspect"): splat_info_inspect,
-    ("splat", "convert-spz"): splat_convert_spz,
     ("splat", "collider-extract"): splat_collider_extract,
     ("splat", "recolor-grey"): splat_recolor_grey,
     ("database", "store-health"): database_store_health,

@@ -16,6 +16,7 @@ from fastmcp import FastMCP
 from fastmcp.server.providers import SkillsDirectoryProvider
 from pydantic import Field
 
+from . import __version__
 from .compat import check as compat_check
 from .compat import probe_version
 from .crafts import APPS, BY_KEY, DEFAULT_MODEL, ai_step, cli_run, run_demo
@@ -25,7 +26,9 @@ OUTBOX = Path(os.getenv("DEMOCRAFT_OUTBOX", str(REPO_ROOT / "outbox")))
 BACKEND_PORT = int(os.getenv("DEMOCRAFT_PORT", "11246"))
 
 mcp = FastMCP(
-    "craftapp-demobench-mcp", providers=[SkillsDirectoryProvider(roots=[REPO_ROOT / "skills"])]
+    "craftapp-demobench-mcp",
+    version=__version__,
+    providers=[SkillsDirectoryProvider(roots=[REPO_ROOT / "skills"])],
 )
 
 Operation = Literal[
