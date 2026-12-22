@@ -194,7 +194,7 @@ def _pixel_diff(before: Path, after: Path, out: Path) -> dict:
             total += r + g + bl
             if max(r, g, bl) > 16:
                 changed += 1
-        heat = diff.point(lambda v: min(255, v * 8))
+        heat = diff.point([min(255, v * 8) for v in range(256)] * len(diff.getbands()))
         heat.save(out)
     return {
         "mean_abs_diff_0_255": round(total / (3 * n), 3),

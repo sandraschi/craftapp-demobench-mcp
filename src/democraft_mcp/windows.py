@@ -29,6 +29,7 @@ import sys
 import time
 from ctypes import wintypes
 from pathlib import Path
+from typing import Any
 
 IS_WINDOWS = sys.platform == "win32"
 
@@ -54,16 +55,15 @@ VECTORCRAFT_CONTROL_PORT = 7987
 SOUNDCRAFT_CONTROL_PORT = 7988
 SOLIDCRAFT_CONTROL_PORT = 27878
 
+_user32: Any = None  # stays None off Windows, where these calls are never reached
+_kernel32: Any = None
+_WNDENUMPROC: Any = None
 if IS_WINDOWS:
     _user32 = ctypes.WinDLL("user32", use_last_error=True)
     _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     _WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     _kernel32.OpenProcess.restype = wintypes.HANDLE
     _user32.GetForegroundWindow.restype = wintypes.HWND
-else:  # pragma: no cover - the fleet is Windows, keep imports safe elsewhere
-    _user32 = None
-    _kernel32 = None
-    _WNDENUMPROC = None
 
 
 def gui_exe(cli_path: Path) -> Path:

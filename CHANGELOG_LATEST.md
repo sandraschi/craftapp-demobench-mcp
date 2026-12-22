@@ -1,17 +1,20 @@
-# craftapp-demobench-mcp 0.5.2 (2026-12-22)
+# craftapp-demobench-mcp 0.6.0 (2026-12-23)
 
-Please replace 0.5.0 and 0.5.1 with this version.
+A new web UI, built around the pictures the apps make.
 
-- **The 0.5.1 bundle did not install its dependencies**, so it failed to start on most machines. Fixed.
-- **Nine demos never ran their app and still reported success.** Two of them, both for Craft Anything, wrote invented measurements. They have been replaced with demos that run the engine and check its answer. Discard any earlier output of the Craft Anything demos "study-and-spec" and "oracle-check".
-- A run now counts as a success only if the engine ran and every step worked.
-- New or rewritten demos with real pictures for CADCraft, MaterialCraft, LightCraft, PdfCraft, DesignCraft, SplatCraft, DJCraft, RobotCraft, MakerCraft, WriterCraft, TravelCraft, CoderCraft, AppCraft and SportsCraft.
-- The start page no longer claims the backend is down while it reads app versions.
+- **Gallery**: the front page shows real output from your installed apps, with a filter by maker. A failed demo gets a red tile that says why.
+- **Hands-in is a player**: the picture on one side, the steps on the other. Watch a run live, or play back the last one without running it again.
+- **Depot**: a picture for every run that made one, how it ended, and a page per run with all its files.
+- **Apps** are grouped by maker.
+- Fixed: runs started from the web UI linked to the wrong files and were missing from the gallery and the Depot.
+- Fixed: a demo's input picture could be shown as its result.
+- The WordCraft, GridCraft and DocCraft demos now make pages worth looking at.
 
 ## Known issues
 
-- SportsCraft's demo fails on purpose: the engine predicts the same pace for 1500 m and a marathon.
+- SportsCraft's race demo fails unless SportsCraft is built from source at db4d9e1 or later.
 - MoneyCraft's Stripe demo fails: the commands are not in the current MoneyCraft build.
+- Runs made before 0.6.0 have no list of steps to play back.
 - The GUI stepper works only for DevCraft, on Windows.
 
 Install: download `craftapp-demobench-mcp.mcpb` and open it in Claude Desktop, or run `install.ps1`.

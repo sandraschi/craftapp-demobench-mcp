@@ -24,6 +24,7 @@ import time
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 from . import __version__, covers, paths, recipes, texture_demo
 from .compat import probe_version
@@ -2056,7 +2057,7 @@ APPS = tuple(
         app,
         clone_of=str(HERO.get(app.key, {}).get("clone_of", "")),
         description=str(HERO.get(app.key, {}).get("description", app.tagline)),
-        gaps=tuple(HERO.get(app.key, {}).get("gaps", ())),
+        gaps=cast(tuple[str, ...], HERO.get(app.key, {}).get("gaps", ())),
         demos=(*app.demos, CAPABILITY_DEMO),
     )
     for app in APPS
@@ -2589,7 +2590,7 @@ def run_demo(
                 p = run_dir / f"tr{i}-t{t}.png"
                 if p.is_file():
                     with Image.open(p) as im:
-                        frames.append(im.convert("P", palette=Image.ADAPTIVE))
+                        frames.append(im.convert("P", palette=Image.Palette.ADAPTIVE))
         if frames:
             frames[0].save(
                 run_dir / "transitions.gif",
@@ -3536,11 +3537,9 @@ def run_demo(
         if rendered:
             do(["info", rendered[0]])
             if focus:
-                target_open = (
-                    (run_dir / f"pelican-{tag}.svg")
-                    if k == "vector" and (run_dir / f"pelican-{tag}.svg").is_file()
-                    else run_dir / rendered[0]
-                )
+                shown = run_dir / rendered[0]
+                source = shown.with_suffix(".svg")
+                target_open = source if k == "vector" and source.is_file() else shown
                 open_file_in_gui(app.cli_path, target_open)
         if live_client:
             live_client.close()

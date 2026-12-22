@@ -15,7 +15,7 @@ import shutil
 import sqlite3
 import struct
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .cards import DIM, FAINT, INK, PAPER, Plate, fit, mix, rgb
 
@@ -36,7 +36,7 @@ def bad(message: str, res: dict | None = None, kind: str = "bad_output") -> dict
     }
 
 
-def ask(ctx: RunCtx, argv: list[str]):
+def ask(ctx: RunCtx, argv: list[str]) -> tuple[Any, dict]:
     """Run the app and parse its JSON answer. Returns (data or None, step)."""
     res = ctx.do(argv, keep_stdout=BIG)
     data = None

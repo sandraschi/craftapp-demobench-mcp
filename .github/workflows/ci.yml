@@ -9,7 +9,9 @@ jobs:
       - run: uv sync --extra dev
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run pytest -q
+      # No Craft apps on the runner, so every test that needs a real engine is skipped. The 55%
+      # gate in pyproject.toml holds on machines that have the apps; this is the floor without them.
+      - run: uv run pytest -q --cov-fail-under=30
       - run: uv run pyright src/
       - uses: oven-sh/setup-bun@v2
       - run: bun install

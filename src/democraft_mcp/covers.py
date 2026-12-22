@@ -52,7 +52,8 @@ def trim(path: Path, pad: float = 0.05) -> None:
     with Image.open(path) as im:
         page = im.convert("RGB")
     ground = Image.new("RGB", page.size, page.getpixel((2, 2)))
-    ink = ImageChops.difference(page, ground).convert("L").point(lambda v: 255 if v > 10 else 0)
+    ink = ImageChops.difference(page, ground).convert("L")
+    ink = ink.point([255 if v > 10 else 0 for v in range(256)])
     box = ink.getbbox()
     if box is None:
         return

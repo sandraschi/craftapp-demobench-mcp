@@ -114,7 +114,10 @@ def test_craft_shutdown_needs_confirm():
 
 
 @_needs("cad")
-def test_craft_commands_cad():
+def test_craft_commands_cad(tmp_path, monkeypatch):
+    # The accepted baseline belongs to the machine; an app update must not fail the suite.
+    monkeypatch.setattr("democraft_mcp.compat.state_path", lambda: tmp_path / "state.json")
+    monkeypatch.setattr("democraft_mcp.compat._CACHE", {})
     res = craft(operation="craft_commands", app="cad")
     assert res["success"] is True
     assert "result" in res

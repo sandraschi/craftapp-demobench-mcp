@@ -20,6 +20,7 @@ import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 TAB = "TabItem"
 BUTTON = "Button"
@@ -116,8 +117,10 @@ class GuiSession:
         self.settle_s = settle_s
         self.steps: list[Step] = []
         self._proc: subprocess.Popen | None = None
-        self.spec = None  # lazy pywinauto specification: only for the slow text search
-        self.win = None  # the resolved window wrapper: every call on `spec` searches again (~2 s)
+        # pywinauto builds its objects at run time, so there is no static type to name.
+        self.spec: Any = None  # lazy pywinauto specification: only for the slow text search
+        # The resolved window wrapper: every call on `spec` searches again (~2 s).
+        self.win: Any = None
 
     # ------------------------------------------------------------------ lifecycle
 
@@ -147,13 +150,16 @@ class GuiSession:
     def _attach(self) -> tuple[str, str]:
         from pywinauto import Application
 
+        proc = self._proc
+        if proc is None:
+            raise GuiStepFailed("the app was never started")
         deadline = time.monotonic() + self.startup_s
         last: Exception | None = None
         while time.monotonic() < deadline:
-            if self._proc is not None and self._proc.poll() is not None:
-                raise GuiStepFailed(f"{self.exe.name} exited with code {self._proc.returncode}")
+            if proc.poll() is not None:
+                raise GuiStepFailed(f"{self.exe.name} exited with code {proc.returncode}")
             try:
-                app = Application(backend="uia").connect(process=self._proc.pid, timeout=2)
+                app = Application(backend="uia").connect(process=proc.pid, timeout=2)
                 spec = app.window(title_re=f"^{self.title}")
                 win = spec.wrapper_object()
                 if not win.is_visible():
@@ -165,7 +171,7 @@ class GuiSession:
 
                 ctypes.windll.user32.ShowWindow(int(win.handle), 3)  # SW_MAXIMIZE
                 time.sleep(self.settle_s * 2)
-                return "-", f"window '{self.title}' of pid {self._proc.pid} is visible"
+                return "-", f"window '{self.title}' of pid {proc.pid} is visible"
             except Exception as e:  # noqa: BLE001 - polling until the window exists
                 last = e
                 time.sleep(0.5)
@@ -203,7 +209,7 @@ class GuiSession:
         from pywinauto.uia_defines import IUIA
         from pywinauto.uia_element_info import UIAElementInfo
 
-        ui = IUIA()
+        ui: Any = IUIA()
         dll = ui.UIA_dll
 
         def cond(prop: int, value):
@@ -224,7 +230,7 @@ class GuiSession:
         el = self.win.element_info.element.FindFirst(dll.TreeScope_Descendants, combined)
         return UIAWrapper(UIAElementInfo(el)) if el else None
 
-    def _find(self, aid: str | None, text: str | None, ctype: str | None):
+    def _find(self, aid: str | None, text: str | None, ctype: str | None) -> tuple[Any, str]:
         tries = []
         if aid:
             tries.append(("id", aid, None))

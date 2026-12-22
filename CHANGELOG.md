@@ -1,6 +1,6 @@
 # CHANGELOG.md
 
-## Unreleased
+## 0.6.0 (2026-12-23, the gallery)
 
 - **New web UI, built around the pictures.** The front page is a gallery of real output with a filter by maker. A failed demo gets a red tile that says why; runs without a picture are listed below. A slim top bar replaces the sidebar.
 - **Hands-in is a player.** Picture on one side, steps on the other, live or played back: play, pause, step, scrub, 0.5x to 4x. `run.json` now records the steps and the files each one made, so an old run plays back without running again. Runs from before this version have no step list and say so.
@@ -11,6 +11,9 @@
 - **Better pages for WordCraft, GridCraft and DocCraft.** Covers are cropped to what is printed; the Word report without a topic is about a painting and shows it; the sheet has a table style and a colour chart; the pivot chart fits its page; DocCraft merges two real pages (it used to merge two blank ones) and PdfCraft reads both back.
 - The painting for PhotoCraft's plate demo ships inside the package, so that demo works from the bundle too.
 - Two WordCraft "missing" notes were no longer true (DOCX import/export, placing pictures); two gaps found today replace them.
+- SportsCraft's race demo passes once SportsCraft is built from source at db4d9e1 or later; the engine now slows down with distance.
+- **CI is meaningful again.** It had been red since mid-December: GitHub's runner has no Craft apps, so it could never reach the 55% coverage gate, and the type check behind it never ran. The gate stays at 55% where the apps are installed (16 more demos are now tested there) and is 30% on the runner. All 60 type errors are fixed.
+- Fixed: after several models drew a pelican, Hands-in could open the last model's drawing instead of the one on show.
 
 ## 0.5.2 (2026-12-22, honest runs, real pictures)
 
