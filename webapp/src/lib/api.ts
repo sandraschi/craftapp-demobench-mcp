@@ -69,14 +69,84 @@ export interface Flow {
 	blocked_reason?: string;
 	steps: FlowStep[];
 }
-export interface GalleryTile {
+
+export interface RunStep {
+	app?: string;
+	argv?: string[];
+	success?: boolean;
+	returncode?: number;
+	ms?: number;
+	files?: string[];
+}
+
+/** One run as the backend describes it, for the gallery, the Depot and the player. */
+export interface Run {
 	app: string;
 	demo: string;
-	title: string;
-	file: string;
-	url: string;
-	images: number;
-	mtime: number;
+	run_id: string;
+	/** Where the run's files are served from, without a trailing slash. */
+	base: string;
+	name?: string;
+	title?: string;
+	family?: "core" | "community";
+	maker?: string;
+	started?: string | null;
+	topic?: string;
+	/** Missing on old runs that never recorded how they ended. */
+	success?: boolean | null;
+	message?: string;
+	steps: RunStep[];
+	artifacts: number;
+	files: string[];
+	inputs: string[];
+	latest?: boolean;
+	cover: { file: string; url: string; width: number; height: number } | null;
+}
+
+/** "Demo 1: timeline cut (pick a clip)" reads as "Timeline cut" once it is a caption. */
+export function cleanTitle(title: string): string {
+	const t = title
+		.replace(/^Demo \d+: /, "")
+		.replace(/ \((pick|try|name)\b[^)]*\)$/i, "");
+	return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export function shortTitle(run: Run): string {
+	return cleanTitle(run.title || run.demo);
+}
+
+export function filesOf(n: number): string {
+	return n === 1 ? "1 file" : `${n} files`;
+}
+
+/** Why a run failed, without the bookkeeping in front of it. */
+export function reasonOf(run: Run): string {
+	const said = (run.message ?? "").replace(
+		/^[^:]+: \d+ CLI steps, \d+ artifacts; /,
+		"",
+	);
+	return said
+		? said.replace(/^(\d+) failed, first: /, "$1 failed, starting with ")
+		: "No reason recorded";
+}
+
+/** "today", "yesterday" or a date, for the middle of a sentence. */
+export function whenOf(run: Run): string {
+	const t = new Date(run.started ?? "");
+	if (Number.isNaN(t.getTime())) return "at an unknown time";
+	const day = (d: Date) =>
+		new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	const ago = Math.round((day(new Date()) - day(t)) / 86_400_000);
+	if (ago === 0) return "today";
+	if (ago === 1) return "yesterday";
+	return `on ${t.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}`;
+}
+
+export function stampOf(run: Run): string {
+	const t = new Date(run.started ?? "");
+	return Number.isNaN(t.getTime())
+		? "no date"
+		: t.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export interface CraftApp {

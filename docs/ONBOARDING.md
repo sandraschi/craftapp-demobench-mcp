@@ -31,7 +31,7 @@ part and mark the AI step skipped.
 
 ## 5. First demo
 
-`start.bat`, open http://127.0.0.1:11245, Dashboard, CAD page, Run demo #1
+`start.bat`, open http://127.0.0.1:11245, Apps, CADCraft, Run it now
 (Japanese small house plan). Artifacts land in `outbox/cad/house-plan/`.
 
 ## 6. Troubleshooting

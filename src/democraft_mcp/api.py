@@ -23,12 +23,11 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from . import __version__
+from . import runs as runlog
 from .compat import probe_version, probe_versions, recorded
-from .covers import cover, pictures
 from .crafts import APPS, BY_KEY, DEFAULT_MODEL, run_demo
 from .flows import FlowError, FlowRunner, FlowStore
 from .jobs import JobEngine
-from .paths import is_artifact
 
 logger = logging.getLogger("democraft_mcp.api")
 
@@ -112,6 +111,19 @@ def _gpu_present() -> bool:
         return p.returncode == 0 and bool(p.stdout.strip())
     except Exception:
         return False
+
+
+def _named(run: dict) -> dict:
+    """A run with the names people know it by."""
+    craft = BY_KEY.get(run["app"])
+    demo = next((d for d in craft.demos if d.id == run["demo"]), None) if craft else None
+    return {
+        **run,
+        "name": craft.name if craft else run["app"],
+        "family": craft.family if craft else "core",
+        "maker": craft.maker if craft else "",
+        "title": demo.title if demo else "",
+    }
 
 
 def web_dir() -> Path | None:
@@ -431,93 +443,32 @@ def create_app(outbox: Path | None = None) -> FastAPI:
 
     @api.get("/api/runs")
     def runs() -> dict:
-        def entry(run_dir: Path, app: str, demo: str, run_id: str) -> dict:
-            manifest: dict = {}
-            manifest_file = run_dir / "run.json"
-            if manifest_file.is_file():
-                try:
-                    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
-                except (OSError, ValueError):
-                    manifest = {}
-            files = sorted(
-                str(f.relative_to(run_dir)).replace("\\", "/")
-                for f in run_dir.rglob("*")
-                if is_artifact(f) and f.name != "run.json"
-            )
-            return {
-                "app": app,
-                "demo": demo,
-                "run_id": run_id,
-                "started": manifest.get("started"),
-                "topic": manifest.get("topic", ""),
-                "artifacts": len(files),
-                "files": files[:20],
-                "inputs": manifest.get("inputs", []),
-                "latest": run_id == "latest",
-            }
-
-        items: list[dict] = []
-        if box.is_dir():
-            for app_dir in sorted(box.iterdir()):
-                if not app_dir.is_dir() or app_dir.name == "_history":
-                    continue
-                for run_dir in sorted(app_dir.iterdir()):
-                    if run_dir.is_dir():
-                        items.append(entry(run_dir, app_dir.name, run_dir.name, "latest"))
-            history = box / "_history"
-            if history.is_dir():
-                for app_dir in sorted(history.iterdir()):
-                    if not app_dir.is_dir():
-                        continue
-                    for demo_dir in sorted(app_dir.iterdir()):
-                        if not demo_dir.is_dir():
-                            continue
-                        for run_dir in sorted(demo_dir.iterdir()):
-                            if run_dir.is_dir():
-                                items.append(
-                                    entry(run_dir, app_dir.name, demo_dir.name, run_dir.name)
-                                )
-        items.sort(key=lambda x: (x.get("started") or "", x["app"], x["demo"]), reverse=True)
-        return {"success": True, "runs": items}
+        """Every recorded run, newest first, each with its outcome and picture."""
+        return {"success": True, "runs": [_named(r) for r in runlog.everything(box)]}
 
     @api.get("/api/gallery")
     def gallery(limit: int = 24, app: str = "") -> dict:
-        """The newest real render of each latest run, for the dashboard mosaic.
+        """The newest run of every demo: `tiles` have a picture, `others` do not.
 
-        One image per run dir (outbox/<app>/<demo>/), picked as the largest PNG/JPG/GIF
-        that is not a diff or an intermediate frame. Nothing is generated here: a run
-        without an image simply has no tile.
+        Nothing is generated here. A run without a picture is listed with its outcome, and a
+        failed run says why, so the page never has to pretend.
         """
         tiles: list[dict] = []
-        if not box.is_dir():
-            return {"success": True, "tiles": []}
-        for app_dir in sorted(box.iterdir()):
-            if not app_dir.is_dir() or app_dir.name.startswith("_") or app_dir.name not in BY_KEY:
+        others: list[dict] = []
+        for run in map(_named, runlog.newest(box, app)):
+            if not run["title"]:
+                continue  # a demo that was retired; its runs stay in the Depot
+            shot = run["cover"]
+            if shot is None:
+                if run["demo"] != "capability-map":  # a command list, the same for every app
+                    others.append(run)
                 continue
-            if app and app_dir.name != app:
-                continue
-            for run_dir in sorted(app_dir.iterdir()):
-                if not run_dir.is_dir():
-                    continue
-                images = pictures(run_dir)
-                best = cover(run_dir, app_dir.name)
-                if best is None:
-                    continue
-                rel = str(best.relative_to(run_dir)).replace("\\", "/")
-                demo = next((d for d in BY_KEY[app_dir.name].demos if d.id == run_dir.name), None)
-                tiles.append(
-                    {
-                        "app": app_dir.name,
-                        "demo": run_dir.name,
-                        "title": demo.title if demo else run_dir.name,
-                        "file": rel,
-                        "url": f"/api/artifacts/{app_dir.name}/{run_dir.name}/{rel}",
-                        "images": len(images),
-                        "mtime": best.stat().st_mtime,
-                    }
-                )
-        tiles.sort(key=lambda t: t["mtime"], reverse=True)
-        return {"success": True, "tiles": tiles[: max(1, min(limit, 100))]}
+            tiles.append({**run, "file": shot["file"], "url": shot["url"]})
+        return {
+            "success": True,
+            "tiles": tiles[: max(1, min(limit, 200))],
+            "others": others,
+        }
 
     @api.get("/api/history/{app}/{demo}/{run_id}/{path:path}")
     def history_artifact(app: str, demo: str, run_id: str, path: str):

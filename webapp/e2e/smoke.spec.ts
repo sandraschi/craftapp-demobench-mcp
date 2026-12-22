@@ -1,7 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("dashboard loads with KPIs", async ({ page }) => {
+test("gallery opens on the headline and filters by maker", async ({ page }) => {
 	await page.goto("/");
+	await expect(page.getByRole("heading", { level: 1 })).toContainText(
+		"run for real",
+	);
+	await page.getByTestId("filter-sandraschi").click();
+	await expect(page.getByTestId("filter-sandraschi")).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+});
+
+test("hands-in offers a demo to run", async ({ page }) => {
+	await page.goto("/hands-in");
+	await expect(page.getByTestId("hands-in-run")).toBeVisible();
+	await expect(page.getByTestId("hands-in-card").first()).toBeVisible();
+});
+
+test("apps page shows the KPIs", async ({ page }) => {
+	await page.goto("/apps");
 	await expect(page.getByTestId("kpi-craft-apps")).toBeVisible();
 });
 

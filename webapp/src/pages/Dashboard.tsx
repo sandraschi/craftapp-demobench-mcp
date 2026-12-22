@@ -1,251 +1,298 @@
-import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import ContactSheet from "../components/ContactSheet";
-import { api, type CraftApp, type GalleryTile } from "../lib/api";
-import { appMeta, isNew } from "../lib/appMeta";
+import Mosaic from "../components/Mosaic";
+import {
+	api,
+	apiBase,
+	cleanTitle,
+	filesOf,
+	type Run,
+	shortTitle,
+	whenOf,
+} from "../lib/api";
+import { isNew } from "../lib/appMeta";
 import { useBackend } from "../store/backend";
-import { useLlm } from "../store/llm";
 
-function AppRow({ a }: { a: CraftApp }) {
-	const meta = appMeta(a.key);
-	return (
-		<Link
-			to={`/craft/${a.key}`}
-			data-testid={`dash-app-${a.key}`}
-			className="group flex items-center gap-3 border-b border-line py-2.5 pl-3 transition-colors hover:bg-surface"
-			style={{ borderLeft: `2px solid ${meta.hue}` }}
-		>
-			<meta.icon size={17} style={{ color: meta.hue }} className="shrink-0" />
-			<span className="min-w-0 flex-1">
-				<span className="block truncate text-sm font-medium text-paper">
-					{a.name}
-				</span>
-				<span className="block truncate text-xs text-muted">
-					for {a.clone_of}
-				</span>
-			</span>
-			<span className="hidden text-xs text-muted sm:block">
-				{a.demos.length - 1} demos
-			</span>
-			<span className="w-24 shrink-0 pr-3 text-right font-mono text-xs">
-				{a.installed ? (
-					<span className={a.drift ? "text-amber-300" : "text-muted"}>
-						{a.version ?? "?"}
-						{a.drift && " new"}
-					</span>
-				) : (
-					<span className="text-red-300">missing</span>
-				)}
-			</span>
-		</Link>
-	);
+type Show = "all" | "storytold" | "sandraschi" | "community" | "failed";
+
+/** Dark pictures that fade into the page; the first one that exists opens the gallery. */
+const HEROES = [
+	"splat/info-inspect",
+	"film/timeline-cut",
+	"light/grade-pelican",
+];
+
+function makerOf(run: Run): Show {
+	if (run.maker === "sandraschi") return "sandraschi";
+	return run.family === "community" ? "community" : "storytold";
 }
 
+const watch = (run: Run) => `/hands-in?run=${run.app}/${run.demo}`;
+
 export default function Dashboard() {
-	const { apps, missing, health, status, refresh } = useBackend();
-	const { providers, refresh: refreshLlm } = useLlm();
-	const [kpis, setKpis] = useState<{ label: string; value: number | string }[]>(
-		[],
-	);
-	const [tiles, setTiles] = useState<GalleryTile[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [failed, setFailed] = useState(false);
+	const { apps, missing, health, status } = useBackend();
+	const [tiles, setTiles] = useState<Run[]>([]);
+	const [others, setOthers] = useState<Run[]>([]);
+	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+	const [show, setShow] = useState<Show>("all");
+	const [everything, setEverything] = useState(false);
 
 	useEffect(() => {
-		refresh();
-		refreshLlm();
-		Promise.all([
-			api<{ kpis: { label: string; value: number | string }[] }>(
-				"/api/dashboard",
-			),
-			api<{ tiles: GalleryTile[] }>("/api/gallery?limit=8"),
-		])
-			.then(([d, g]) => {
-				setKpis(d.kpis ?? []);
+		api<{ tiles: Run[]; others: Run[] }>("/api/gallery?limit=200")
+			.then((g) => {
 				setTiles(g.tiles ?? []);
+				setOthers(g.others ?? []);
+				setState("ready");
 			})
-			.catch(() => setFailed(true))
-			.finally(() => setLoading(false));
-	}, [refresh, refreshLlm]);
+			.catch(() => setState("failed"));
+	}, []);
 
-	const llmOk = providers.some((p) => p.ok);
-	const core = apps.filter((a) => a.family !== "community");
-	const community = apps.filter((a) => a.family === "community");
+	const hero = useMemo(
+		() =>
+			HEROES.map((h) =>
+				tiles.find((t) => `${t.app}/${t.demo}` === h && t.success !== false),
+			).find(Boolean) ?? tiles.find((t) => t.success !== false),
+		[tiles],
+	);
+	const failed = useMemo(
+		() => [...tiles, ...others].filter((r) => r.success === false),
+		[tiles, others],
+	);
+	const good = useMemo(() => tiles.filter((r) => r.success !== false), [tiles]);
+	const plain = others.filter((r) => r.success !== false);
+	const passed = good.length + plain.length;
+
+	// One picture per app first, so no app floods the page.
+	const firsts = useMemo(() => {
+		const order = new Map(
+			apps.flatMap((a) => a.demos.map((d, i) => [`${a.key}/${d.id}`, i])),
+		);
+		const rank = (r: Run) => order.get(`${r.app}/${r.demo}`) ?? 99;
+		const best = new Map<string, Run>();
+		for (const r of good) {
+			const held = best.get(r.app);
+			if (!held || rank(r) < rank(held)) best.set(r.app, r);
+		}
+		return good.filter((r) => best.get(r.app) === r);
+	}, [good, apps]);
+
+	const pool = everything || show !== "all" ? good : firsts;
+	const shown =
+		show === "failed"
+			? failed
+			: show === "all"
+				? [...pool, ...failed]
+				: [...pool, ...failed].filter((r) => makerOf(r) === show);
+	const count = (s: Show) =>
+		s === "failed"
+			? failed.length
+			: s === "all"
+				? good.length + failed.length
+				: [...good, ...failed].filter((r) => makerOf(r) === s).length;
+	const filters: [Show, string][] = [
+		["all", "Everything"],
+		["storytold", "Storytold"],
+		["sandraschi", "sandraschi"],
+		["community", "Community"],
+		["failed", "Failed"],
+	];
 	const fresh = apps.flatMap((a) =>
 		a.demos.filter((d) => isNew(d.added)).map((d) => ({ app: a, demo: d })),
 	);
 
 	return (
 		<div data-testid="dashboard">
-			<motion.section
-				initial={{ opacity: 0 }}
-				animate={{ opacity: 1 }}
-				transition={{ duration: 0.5 }}
-				aria-label="Latest renders"
-			>
-				{tiles.length > 0 ? (
-					<ContactSheet tiles={tiles} apps={apps} />
-				) : (
-					!loading && (
-						<div className="print flex aspect-[16/5] items-center justify-center text-sm text-muted">
-							No renders yet. Run any demo and its output lands here.
+			{hero?.cover ? (
+				<section className="relative flex min-h-[600px] items-end overflow-hidden bg-black max-sm:min-h-[640px]">
+					<img
+						src={`${apiBase()}${hero.cover.url}`}
+						alt={`${hero.name}: ${shortTitle(hero)}`}
+						className="absolute top-0 right-0 h-full w-[min(960px,100%)] object-cover object-[50%_30%] max-lg:h-[62%]"
+					/>
+					<div className="absolute inset-0 bg-linear-to-t from-black from-45% via-black/70 via-55% to-transparent to-75% lg:hidden" />
+					<div className="page-x relative max-w-[640px] py-12">
+						<h1 className="text-[clamp(42px,5.2vw,72px)] leading-none font-semibold tracking-[-0.045em] text-balance">
+							Every Craft app, run for real.
+						</h1>
+						<p className="mt-5 max-w-[40ch] text-lg text-[#cfccc5]">
+							{hero.name} made this picture on this machine {whenOf(hero)}
+							{hero.steps.length > 1 ? `, in ${hero.steps.length} steps` : ""}.
+							Every picture below came out of an installed app the same way.
+						</p>
+						<div className="mt-7 flex flex-wrap gap-3">
+							<Link
+								to={`${watch(hero)}&go=1`}
+								data-testid="hero-cta"
+								className="btn-solid"
+							>
+								Run it again
+							</Link>
+							<Link to={watch(hero)} className="btn-quiet">
+								Watch the steps
+							</Link>
 						</div>
-					)
-				)}
-			</motion.section>
-
-			<section className="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
-				<div>
-					<h1 className="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
+					</div>
+				</section>
+			) : (
+				<section className="page-x bg-black pt-14 pb-16">
+					<h1 className="max-w-[14ch] text-[clamp(42px,5.2vw,72px)] leading-none font-semibold tracking-[-0.045em]">
 						Every Craft app, run for real.
 					</h1>
-					<p className="mt-4 max-w-[62ch] text-[15px] leading-relaxed text-muted">
-						Each picture above came out of an installed Craft CLI on this
-						machine, with the engine version and every step recorded. Pick an
-						app, run a demo, keep the files.
+					<p
+						className="mt-5 max-w-[52ch] text-lg text-[#cfccc5]"
+						role={state === "failed" ? "alert" : undefined}
+					>
+						{state === "loading"
+							? "Looking for finished runs..."
+							: state === "failed"
+								? "The backend did not answer. Start it with start.bat, then reload this page."
+								: "Nothing has been run on this machine yet. Run any demo and its picture opens this page."}
 					</p>
-					<div className="mt-6 flex flex-wrap gap-3">
+					{state === "ready" && (
 						<Link
-							to={
-								tiles[0]
-									? `/craft/${tiles[0].app}?demo=${tiles[0].demo}`
-									: "/craft/solid"
-							}
+							to="/hands-in"
 							data-testid="hero-cta"
-							className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400"
+							className="btn-solid mt-7"
 						>
-							Open the latest run
+							Run a first demo
 						</Link>
-						<Link
-							to="/flows"
-							data-testid="flows-cta"
-							className="rounded-md border border-line px-4 py-2 text-sm hover:border-zinc-500"
-						>
-							Chain apps in a flow
-						</Link>
-					</div>
-					<p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-						<span className="flex items-center gap-1.5">
-							<span
-								className={`h-1.5 w-1.5 rounded-full ${health ? "bg-emerald-400" : status === "down" ? "bg-red-400" : "bg-zinc-500"}`}
-							/>
-							{health
-								? `${health.installed} of ${health.apps} apps installed`
-								: status === "down"
-									? "backend down"
-									: "connecting..."}
-						</span>
-						<span className="flex items-center gap-1.5">
-							<span
-								className={`h-1.5 w-1.5 rounded-full ${llmOk ? "bg-emerald-400" : "bg-zinc-600"}`}
-							/>
-							{llmOk
-								? "local model available for AI steps"
-								: "no local model: AI steps skip"}
-						</span>
-					</p>
-					{failed && (
-						<p className="mt-4 text-sm text-amber-300">
-							The backend did not answer. Start it with start.bat, then{" "}
-							<button
-								type="button"
-								className="underline"
-								onClick={() => window.location.reload()}
-							>
-								reload
-							</button>
-							.
-						</p>
 					)}
-					{missing.length > 0 && (
+				</section>
+			)}
+
+			<div className="page-x pt-11 pb-16">
+				<div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+					<fieldset className="flex flex-wrap gap-2">
+						<legend className="sr-only">Show runs by maker</legend>
+						{filters.map(([id, label]) => (
+							<button
+								key={id}
+								type="button"
+								data-testid={`filter-${id}`}
+								aria-pressed={show === id}
+								onClick={() => setShow(id)}
+								className={`chip ${show === id ? "chip-on" : ""}`}
+							>
+								{label}
+								<span className="ml-1.5 opacity-65">{count(id)}</span>
+							</button>
+						))}
+					</fieldset>
+					<p className="text-[15px] text-muted" data-testid="gallery-status">
+						{health
+							? `${health.installed} of ${health.apps} apps installed.`
+							: status === "down"
+								? "Backend not reachable."
+								: "Connecting..."}
+						{state === "ready" &&
+							passed + failed.length > 0 &&
+							` ${passed} of ${passed + failed.length} demos passed their last run.`}
+					</p>
+				</div>
+
+				{missing.length > 0 && (
+					<p className="mt-4 text-[15px] text-muted">
+						{missing.slice(0, 5).join(", ")}
+						{missing.length > 5 ? ` and ${missing.length - 5} more` : ""}{" "}
+						{missing.length === 1 ? "is" : "are"} not installed here.{" "}
 						<Link
 							to="/onboarding"
 							data-testid="onboarding-cta"
-							className="mt-5 block rounded-md border border-red-500/70 bg-red-950/60 p-3 text-sm font-medium text-red-200"
+							className="text-paper underline underline-offset-4"
 						>
-							{missing.length} Craft app(s) not installed (
-							{missing.slice(0, 4).join(", ")}
-							{missing.length > 4 ? "..." : ""}). Install them to clear the MOCK
-							badges.
+							Install {missing.length === 1 ? "it" : "them"}
 						</Link>
+					</p>
+				)}
+
+				<div className="mt-8">
+					<Mosaic runs={shown} linkFor={watch} testid="contact-sheet" />
+					{state === "ready" && shown.length === 0 && (
+						<p className="py-10 text-muted">
+							{show === "failed"
+								? "Nothing failed its last run."
+								: "No pictures from this maker yet."}
+						</p>
 					)}
 				</div>
-
-				{fresh.length > 0 && (
-					<aside
-						data-testid="whats-new"
-						className="lg:border-l lg:border-line lg:pl-6"
+				{show === "all" && good.length > firsts.length && (
+					<button
+						type="button"
+						data-testid="gallery-more"
+						onClick={() => setEverything((v) => !v)}
+						className="btn-quiet mt-9"
 					>
-						<h2 className="text-sm font-medium">New demos (last 3 weeks)</h2>
-						<ul className="mt-3 space-y-3">
-							{fresh.map(({ app, demo }) => {
-								const meta = appMeta(app.key);
-								return (
-									<li key={`${app.key}/${demo.id}`}>
-										<Link
-											to={`/craft/${app.key}?demo=${demo.id}`}
-											className="group block text-sm"
-										>
-											<span className="flex items-center gap-1.5 text-xs text-muted">
-												<meta.icon size={13} style={{ color: meta.hue }} />
-												{app.name}
-											</span>
-											<span className="text-paper group-hover:text-accent">
-												{demo.title.replace(/^Demo \d+: /, "")}
-											</span>
-										</Link>
-									</li>
-								);
-							})}
-						</ul>
-					</aside>
+						{everything
+							? "Show one per app"
+							: `Show all ${good.length} pictures`}
+					</button>
 				)}
-			</section>
 
-			<section className="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-2">
-				<div data-testid="dashboard-builds">
-					<h2 className="mb-2 text-sm font-medium">
-						Storytold ArtCraft{" "}
-						<span className="text-muted">({core.length})</span>
-					</h2>
-					<div className="border-t border-line">
-						{core.map((a) => (
-							<AppRow key={a.key} a={a} />
-						))}
-					</div>
-				</div>
-				<div>
-					<h2 className="mb-2 text-sm font-medium">
-						Community projects{" "}
-						<span className="text-muted">({community.length})</span>
-					</h2>
-					<div className="border-t border-line">
-						{community.map((a) => (
-							<AppRow key={a.key} a={a} />
-						))}
-					</div>
-					<p className="mt-3 max-w-[48ch] text-xs leading-relaxed text-muted">
-						ArtCraft community projects, built by third parties to the Craft
-						conventions. SolidCraft is by Tangency Labs and updates itself in
-						place, so its version can move between runs.
-					</p>
-					<dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 md:grid-cols-2">
-						{kpis.map((k) => (
-							<div
-								key={k.label}
-								data-testid={`kpi-${k.label.toLowerCase().replace(/\s+/g, "-")}`}
-								className="flex flex-col-reverse"
-							>
-								<dt className="text-xs text-muted">{k.label}</dt>
-								<dd className="text-xl font-semibold tabular-nums">
-									{k.value}
-								</dd>
-							</div>
-						))}
-					</dl>
-				</div>
-			</section>
+				{plain.length > 0 && show === "all" && (
+					<section className="mt-18" data-testid="gallery-plain">
+						<h2 className="text-3xl font-semibold tracking-[-0.03em]">
+							Worked, with nothing to look at
+						</h2>
+						<p className="mt-2 max-w-[60ch] text-muted">
+							Some engines answer in rows and files. These ran as well.
+						</p>
+						<ul className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,290px),1fr))] gap-x-10">
+							{plain.map((r) => (
+								<li key={`${r.app}/${r.demo}`} className="border-t border-line">
+									<Link to={watch(r)} className="group block py-4">
+										<span className="font-semibold">{r.name}</span>
+										<span className="mt-0.5 block text-muted group-hover:text-paper">
+											{shortTitle(r)}
+										</span>
+										<span className="mt-0.5 block text-sm text-muted">
+											{r.steps.length > 0 &&
+												`${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"}, `}
+											{filesOf(r.artifacts)}
+										</span>
+									</Link>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+
+				{fresh.length > 0 && show === "all" && (
+					<section className="mt-18" data-testid="whats-new">
+						<h2 className="text-3xl font-semibold tracking-[-0.03em]">
+							New in the last three weeks
+						</h2>
+						<ul className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,290px),1fr))] gap-x-10">
+							{fresh.map(({ app, demo }) => (
+								<li
+									key={`${app.key}/${demo.id}`}
+									className="border-t border-line"
+								>
+									<Link
+										to={`/craft/${app.key}?demo=${demo.id}`}
+										className="group block py-4"
+									>
+										<span className="font-semibold">{app.name}</span>
+										<span className="mt-0.5 block text-muted group-hover:text-paper">
+											{cleanTitle(demo.title)}
+										</span>
+									</Link>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+
+				<p className="mt-16 text-muted">
+					One app's output can be the next one's input.{" "}
+					<Link
+						to="/flows"
+						data-testid="flows-cta"
+						className="text-paper underline underline-offset-4"
+					>
+						Chain apps in a flow
+					</Link>
+				</p>
+			</div>
 		</div>
 	);
 }

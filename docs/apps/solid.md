@@ -15,7 +15,7 @@ next community apps slot in without special cases.
 
 **It updates itself.** Between two calls on 2026-11-01 the installed CLI went from 0.28.0 to
 0.29.0 on its own. Every run stamps the build it actually used in `run.json`, and the drift
-tripwire flags the change on `/apps` and in the sidebar.
+tripwire flags the change on `/apps` and on the app's own page.
 
 ## Demos
 

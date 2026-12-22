@@ -13,7 +13,7 @@ const FAQS = [
 	],
 	[
 		"What is Hands-in?",
-		"The page for demos worth watching. A run streams its steps, and you can replay it with play, pause and a speed slider while the files appear.",
+		"The player for demos worth watching: the picture on one side, the steps on the other. Run a demo and it fills in live, or play back the last run without running it again.",
 	],
 	[
 		"Do demos need accounts?",
@@ -25,7 +25,7 @@ const FAQS = [
 	],
 	[
 		"Where are my outputs?",
-		"outbox/<app>/<demo>/ under the repo - see the Depot page.",
+		"In the Depot, with the steps and how each run ended. On disk: outbox/<app>/<demo>/.",
 	],
 	[
 		"A demo step failed - is that normal?",
@@ -43,22 +43,22 @@ export default function Help() {
 	}, []);
 	return (
 		<div data-testid="help-page">
-			<h1 className="text-2xl font-bold">Help</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Help</h1>
 			<p className="mt-2 text-sm text-muted">
-				This page runs demos of the Craft apps installed on this computer. Pick
+				The bench runs demos of the Craft apps installed on this computer. Pick
 				an app, press run, and watch each step and file appear. Every demo is a
 				real run of the app's own command-line engine, never a mock-up.
 			</p>
 			<h2 className="mt-4 font-semibold">First demo in 3 steps</h2>
 			<ol className="mt-1 list-decimal pl-5 text-sm text-muted">
 				<li>
-					Check the backend line above reads 11246/11245 - if it says
-					unreachable, start the backend.
+					Check the line at the bottom of the page: if it says the backend is
+					not reachable, run start.bat.
 				</li>
-				<li>Open any installed Craft app in the sidebar (no MOCK badge).</li>
+				<li>Open Apps and pick one that is installed (no MOCK badge).</li>
 				<li>
-					Press Run demo #1 and read the artifacts. Every attempt, including
-					failures, lands in the Depot page.
+					Press Run it now and watch the steps. Every attempt, including
+					failures, lands in the Depot.
 				</li>
 			</ol>
 			<h2 className="mt-4 font-semibold">Craft apps on this computer</h2>

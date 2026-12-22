@@ -17,7 +17,7 @@ REST mirrors everything under `/api/*` (MCP mounted at `/mcp`).
 
 ## For humans
 
-Open the webapp (:11245), pick a Craft page in the sidebar, press Run demo #1.
+Open the webapp (:11245), pick an app on the Apps page, press Run it now.
 Every attempt lands in the Inbox with artifacts and engine logs. MOCK badges
 mean a missing wrappee or an account-gated feature - onboarding clears them
 by successful runs, never by hand.

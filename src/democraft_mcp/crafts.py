@@ -40,6 +40,7 @@ from .windows import (
     open_file_in_gui,
 )
 
+MEDIA = Path(__file__).parent / "media"
 PROGRAM_FILES = Path(os.getenv("DEMOCRAFT_PROGRAM_FILES", r"C:\Program Files"))
 OLLAMA_URL = os.getenv("DEMOCRAFT_OLLAMA_URL", "http://127.0.0.1:11434")
 DEFAULT_MODEL = os.getenv("DEMOCRAFT_MODEL", "gemma4:e4b")
@@ -58,6 +59,26 @@ class Demo:
     topic_prompt: str = ""  # {topic} template used when a topic is picked; else ai_prompt
     live: bool = False  # worth watching step by step ("hands-in")
     added: str = ""  # ISO date the demo shipped, for the webapp's "new" markers
+
+
+_PIVOT_COLORS = ["#2F6DB5", "#9CC3E8", "#E8833A", "#F6C9A0"]
+_ISLE_REPORT = """# Isle of the Dead
+
+Arnold Böcklin painted the same island five times between 1880 and 1886. A white
+figure stands in a rowing boat, a coffin lies across the bow, and cypresses fill the gap
+in the rock. He left the meaning open.
+
+| Version | Year | Where it is |
+| --- | --- | --- |
+| First | 1880 | Kunstmuseum Basel |
+| Second | 1880 | Metropolitan Museum, New York |
+| Third | 1883 | Alte Nationalgalerie, Berlin |
+| Fourth | 1884 | Destroyed in the Second World War |
+| Fifth | 1886 | Museum der bildenden Künste, Leipzig |
+
+Rachmaninoff saw a black and white print of it in 1907 and wrote his
+symphonic poem of the same name from that.
+"""
 
 
 def _grid_data(ai: dict, topic: str) -> dict:
@@ -830,7 +851,7 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "plate-grade",
-                "Demo 1: plate restoration (BÃ¶cklin, 1880)",
+                "Demo 1: plate restoration (Böcklin, 1880)",
                 "A real public-domain plate through PhotoCraft's non-destructive "
                 "stack: Black & White, Curves and Gradient Map adjustment layers, "
                 "saved as .pcraft with the layer tree intact, then flattened to "
@@ -1818,8 +1839,8 @@ HERO: dict[str, dict[str, object]] = {
         "clone_of": "Microsoft Word",
         "description": "Document editing with styles, tables and PDF export.",
         "gaps": (
-            "No DOCX import/export in the catalog",
-            "No image-placement verbs",
+            "The CLI cannot list theme names (design.themes prints nothing)",
+            "The inserted cover page pushes author and date onto page 2",
         ),
     },
     "database": {
@@ -2202,6 +2223,18 @@ def _write_manifest(
         data["message"] = str(outcome.get("message", ""))[:400]
         if outcome.get("error_type"):
             data["error_type"] = outcome["error_type"]
+        # Enough to play the run back later without running it again.
+        data["steps"] = [
+            {
+                "app": s.get("app", ""),
+                "argv": [str(a)[:160] for a in (s.get("argv") or [])[:8]],
+                "success": bool(s.get("success")),
+                "returncode": s.get("returncode"),
+                "ms": s.get("ms"),
+                "files": s.get("files", []),
+            }
+            for s in outcome.get("cli_steps", [])[:80]
+        ]
     if focus is not None:
         data["focus"] = focus
     (run_dir / "run.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
@@ -2329,7 +2362,15 @@ def run_demo(
                     "artifacts": ["capabilities.txt"],
                 }
             )
-        _write_manifest(run_dir, app_key, demo_id, topic, started_at, [], focus=focus_info)
+        res["files"] = ["capabilities.txt"]
+        outcome = {
+            "success": bool(res.get("success")),
+            "message": f"{app.name} capability map written ({len(text)} chars).",
+            "cli_steps": [res],
+        }
+        _write_manifest(
+            run_dir, app_key, demo_id, topic, started_at, [], focus=focus_info, outcome=outcome
+        )
         arts = [str(p) for p in sorted(run_dir.rglob("*")) if paths.is_artifact(p)]
         return {
             "success": bool(res.get("success")),
@@ -2390,9 +2431,17 @@ def run_demo(
         if exe != app.cli_path:
             res["app"] = exe.stem.replace("-cli", "")
         steps.append(res)
-        for f in sorted(run_dir.rglob("*")):
-            if paths.is_artifact(f) and str(f) not in artifacts:
-                artifacts.append(str(f))
+        made = [
+            f
+            for f in sorted(run_dir.rglob("*"))
+            if paths.is_artifact(f) and str(f) not in artifacts
+        ]
+        artifacts.extend(str(f) for f in made)
+        res["files"] = [
+            f.relative_to(run_dir).as_posix()
+            for f in made
+            if f.name not in ("events.jsonl", "job.json")
+        ][:20]
         if on_step:
             on_step(
                 {
@@ -2401,6 +2450,7 @@ def run_demo(
                     "success": bool(res.get("success")),
                     "returncode": res.get("returncode"),
                     "ms": res.get("ms"),
+                    "files": res["files"],
                     "artifacts": [
                         str(Path(a).relative_to(run_dir)).replace("\\", "/") for a in artifacts
                     ][-12:],
@@ -2414,12 +2464,12 @@ def run_demo(
     def _close(res: dict) -> dict:
         """Record the outcome and hand it back with everything that was produced."""
         res.setdefault("success", False)
+        res["cli_steps"] = steps
         manifest = _write_manifest(
             run_dir, app_key, demo_id, topic, started_at, inputs, focus=focus_info, outcome=res
         )
         res.update(
             ai_step=ai,
-            cli_steps=steps,
             artifacts=sorted({str(f) for f in run_dir.rglob("*") if paths.is_artifact(f)}),
             all_cli_ok=bool(steps) and all(s.get("success") for s in steps),
             run_dir=str(run_dir),
@@ -2920,7 +2970,11 @@ def run_demo(
                     }
                 ),
                 "--cmd",
-                f"file.saveAs={_json.dumps({'path': 'pivot-report.pdf'})}",
+                f"chart.changeColors={_json.dumps({'colors': _PIVOT_COLORS})}",
+                "--cmd",
+                f"pageLayout.orientation={_json.dumps({'orientation': 'landscape'})}",
+                "--cmd",
+                f"file.print={_json.dumps({'path': 'pivot-report.pdf', 'fitToPage': True})}",
                 "--out",
                 "pivot-report.xlsx",
             ]
@@ -2968,6 +3022,11 @@ def run_demo(
             "--cmd",
             f"home.fillColor={_json.dumps({'range': head_range, 'color': '#F59E0B'})}",
         ]
+        style = {"range": f"A2:{col_letters[-1]}{len(rows) + 2}", "style": "TableStyleMedium9"}
+        argv += ["--cmd", f"home.formatAsTable={_json.dumps(style)}"]
+        argv += ["--cmd", f"home.cellStyle={_json.dumps({'range': 'A1', 'name': 'Title'})}"]
+        width = {"cols": f"A:{col_letters[-1]}", "width": 120}
+        argv += ["--cmd", f"home.columnWidth={_json.dumps(width)}"]
         do([*argv, "--out", "report.xlsx"])
         data_range = f"A2:{col_letters[-1]}{last_row}"
         rec = cli_run(
@@ -3011,6 +3070,8 @@ def run_demo(
                 "report.xlsx",
                 "--cmd",
                 f"insert.chart={_json.dumps(chart_params)}",
+                "--cmd",
+                f"chart.changeColors={_json.dumps({'colors': ['#E8833A', '#2F6DB5', '#3E9E6E']})}",
                 "--cmd",
                 f"file.saveAs={_json.dumps({'path': 'report.pdf'})}",
                 "--out",
@@ -3181,6 +3242,7 @@ def run_demo(
         )
         if scaled.get("success") and (run_dir / "scaled.docx").is_file():
             do(["render", "scaled.docx", "after.png", "--page", "1"])
+            covers.scaled_pair(run_dir / "before.png", run_dir / "after.png", run_dir / "cover.png")
             do(["info", "scaled.docx"])
     elif k == "word":
         brief = run_dir / "brief.md"
@@ -3193,6 +3255,10 @@ def run_demo(
                 "- Declared gates beat silent mocks.\n",
                 encoding="utf-8",
             )
+        if not topic and not ai.get("success"):
+            shutil.copy2(MEDIA / "isle-of-the-dead.jpg", run_dir / "isle-of-the-dead.jpg")
+            inputs.append("isle-of-the-dead.jpg")
+            brief.write_text(_ISLE_REPORT, encoding="utf-8")
         do(["convert", "brief.md", "brief.docx"])
         do(["convert", "brief.md", "brief.pdf"])
         do(["info", "brief.docx"])
@@ -3221,10 +3287,24 @@ def run_demo(
             for para in paras[:12]:
                 argv += ["--cmd", f"text.insert={_json.dumps({'text': para[:2000]})}"]
                 argv += ["--cmd", "text.newParagraph={}"]
+            if inputs:
+                # No topic and no local model: lay out the brief itself, with its painting.
+                argv = ["run", "--file", "brief.docx"]
+                picture = {"path": inputs[0], "width": 450, "alt": "Isle of the Dead"}
+                for cid, params in (
+                    ("design.styleSet", {"name": "lines"}),
+                    ("design.pageColor", {"color": "F3ECDD"}),
+                    ("caret.docStart", {}),
+                    ("insert.picture", picture),
+                ):
+                    argv += ["--cmd", f"{cid}={_json.dumps(params)}"]
             styled = do([*argv, "--save", "report.docx"])
             if styled.get("success") and (run_dir / "report.docx").is_file():
                 do(["convert", "report.docx", "report.pdf"])
                 do(["info", "report.docx"])
+                do(["render", "report.docx", "cover.png", "--page", "1"])
+                if (run_dir / "cover.png").is_file():
+                    covers.trim(run_dir / "cover.png")
             else:
                 steps[-1].setdefault(
                     "note", "template styling failed - plain brief.* remain the demo"
@@ -3237,15 +3317,13 @@ def run_demo(
         if word_client:
             word_client.close()
     elif k == "photo" and demo.id == "plate-grade":
-        src = Path(__file__).resolve().parents[2] / "assets" / "photo" / "isle-of-the-dead.jpg"
+        src = MEDIA / "isle-of-the-dead.jpg"
         if not src.is_file():
             return {
                 "success": False,
                 "message": f"demo asset missing at {src}",
                 "error_type": "asset_missing",
-                "recovery": (
-                    "Restore assets/photo/isle-of-the-dead.jpg (public domain, BÃ¶cklin 1880)."
-                ),
+                "recovery": ("Restore media/isle-of-the-dead.jpg (public domain, Böcklin 1880)."),
             }
         if ai.get("success") and ai.get("text"):
             (run_dir / "brief.md").write_text(ai["text"][:2000], encoding="utf-8")
@@ -3466,12 +3544,16 @@ def run_demo(
                 open_file_in_gui(app.cli_path, target_open)
         if live_client:
             live_client.close()
-    if covers.cover(run_dir, app_key) is None:
+    if covers.cover(run_dir, app_key, demo_id, inputs) is None:
         # Documents have no picture of their own: let PdfCraft render the first page.
         pdf = max(run_dir.glob("*.pdf"), key=lambda f: f.stat().st_size, default=None)
         viewer = PROGRAM_FILES / "PdfCraft" / "pdfcraft-cli.exe"
         if pdf is not None and viewer.is_file():
-            do_with(viewer, ["render", pdf.name, "--page", "1", "--out", "cover.png"])
+            do_with(
+                viewer, ["render", pdf.name, "--page", "1", "--dpi", "170", "--out", "cover.png"]
+            )
+            if (run_dir / "cover.png").is_file():
+                covers.trim(run_dir / "cover.png")
     count = len([f for f in run_dir.rglob("*") if paths.is_artifact(f)])
     failed = [s for s in steps if not s.get("success")]
     out = {

@@ -21,7 +21,7 @@ export default function Tools() {
 	}, []);
 	return (
 		<div data-testid="tools-page">
-			<h1 className="text-2xl font-bold">Tools</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Tools</h1>
 			<p className="text-sm text-muted">
 				Discovered live from /api/tools - never hardcoded.
 			</p>
@@ -30,7 +30,7 @@ export default function Tools() {
 			</span>
 			{loading && <p className="mt-2 text-sm text-muted">Loading tools...</p>}
 			{failed && (
-				<p className="mt-2 text-sm text-amber-300">
+				<p className="mt-2 text-sm text-warn">
 					Backend unreachable - start it and retry.
 				</p>
 			)}

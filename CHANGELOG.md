@@ -1,5 +1,17 @@
 # CHANGELOG.md
 
+## Unreleased
+
+- **New web UI, built around the pictures.** The front page is a gallery of real output with a filter by maker. A failed demo gets a red tile that says why; runs without a picture are listed below. A slim top bar replaces the sidebar.
+- **Hands-in is a player.** Picture on one side, steps on the other, live or played back: play, pause, step, scrub, 0.5x to 4x. `run.json` now records the steps and the files each one made, so an old run plays back without running again. Runs from before this version have no step list and say so.
+- **The Depot shows thumbnails**, how each run ended, filters for newest and failed, and a page per run with its files.
+- **The Apps page groups by maker** (Storytold, sandraschi, Community), one picture per app.
+- **Fixed: a run started from the UI linked to the wrong files.** Watched runs live in `jobs/<id>/`, but the page looked one folder up, and neither the gallery nor the Depot counted them as runs. They do now.
+- **Fixed: an input could stand in as the result.** A picture a demo was given is no longer used as its cover.
+- **Better pages for WordCraft, GridCraft and DocCraft.** Covers are cropped to what is printed; the Word report without a topic is about a painting and shows it; the sheet has a table style and a colour chart; the pivot chart fits its page; DocCraft merges two real pages (it used to merge two blank ones) and PdfCraft reads both back.
+- The painting for PhotoCraft's plate demo ships inside the package, so that demo works from the bundle too.
+- Two WordCraft "missing" notes were no longer true (DOCX import/export, placing pictures); two gaps found today replace them.
+
 ## 0.5.2 (2026-12-22, honest runs, real pictures)
 
 - **The bundle installs its dependencies.** 0.5.1 only started where FastMCP and friends were already present (BUG-110).

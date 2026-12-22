@@ -15,9 +15,9 @@ pages are about what the engines produce.
 
 | File | Source | Captured |
 |---|---|---|
-| `dashboard.png` | `/` - 13 apps, 32 demos, 6 live demos | 2026-10-20 |
-| `hands-in.png` | `/hands-in` - the six streamable demos | 2026-10-20 |
-| `depot.png` | `/depot` - 29 runs, artifacts per run | 2026-10-20 |
+| `dashboard.png` | `/` - the gallery | 2026-12-22 |
+| `hands-in.png` | `/hands-in?run=film/timeline-cut` - a finished run in the player | 2026-12-22 |
+| `depot.png` | `/depot` - the newest run of each demo | 2026-12-22 |
 | `plate-grade.jpg` | PhotoCraft `plate-grade` (Boecklin plate) | 2026-10-20 |
 | `lighthouse-live.jpg` | PhotoCraft `lighthouse-live` (stroke demo) | 2026-10-20 |
 | `transition-wipe.jpg` | DeckCraft `transition-reel` (wipe frame, t = 0.4) | 2026-10-20 |
@@ -38,14 +38,14 @@ cd webapp
 bunx playwright screenshot --viewport-size="1280,720" --wait-for-timeout=3500 `
   "http://127.0.0.1:11245/" ..\docs\screenshots\dashboard.png
 bunx playwright screenshot --viewport-size="1280,720" --wait-for-timeout=3000 `
-  "http://127.0.0.1:11245/hands-in" ..\docs\screenshots\hands-in.png
+  "http://127.0.0.1:11245/hands-in?run=film/timeline-cut" ..\docs\screenshots\hands-in.png
 bunx playwright screenshot --viewport-size="1280,900" --wait-for-timeout=3500 `
   "http://127.0.0.1:11245/depot" ..\docs\screenshots\depot.png
 ```
 
-The wait is deliberate: the dashboard and depot fill from the API after mount. If a shot shows
-`0` KPIs, the backend was still starting - rerun it. The KPI numbers in the image are a snapshot
-of the machine that captured it; they are allowed to age, they are not a promise.
+The wait is deliberate: the gallery and depot fill from the API after mount. If a shot says
+"Connecting...", the backend was still starting - rerun it. The numbers in the image are a
+snapshot of the machine that captured it; they are allowed to age, they are not a promise.
 
 ## Regenerate an engine still
 

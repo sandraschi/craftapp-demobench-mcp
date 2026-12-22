@@ -39,7 +39,7 @@ see [PRD.md](PRD.md).
 | Craft apps, ArtCraft | The family of local desktop apps from <https://getartcraft.com>, each an alternative to an industry tool |
 | Community members | Craft apps by other makers, or by this repo's maintainer, that follow the same conventions (headless CLI, JSON command catalogue) |
 | Demo | One scripted run of one app that ends in real files you can open |
-| Hands-in | The page for demos worth watching: replay with play, pause and speed control |
+| Hands-in | The player for demos worth watching: picture and steps side by side, live or played back |
 | Wrappee | The installed app a demo drives. If it is not installed, the page shows a MOCK badge and nothing is run |
 | Depot | The page that lists every run, including failed ones |
 
@@ -68,12 +68,16 @@ is the control surface and the demo bench. What each app is, and where it lives:
 
 ## Preview
 
-| Dashboard: the latest real renders | SolidCraft: enclosure fitted to a board | VectorCraft: cleanup pass |
+| Gallery: the latest real renders | SolidCraft: enclosure fitted to a board | VectorCraft: cleanup pass |
 |---|---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![SolidCraft](docs/screenshots/craft-solid.png) | ![VectorCraft](docs/screenshots/craft-vector.png) |
+| ![Gallery](docs/screenshots/dashboard.png) | ![SolidCraft](docs/screenshots/craft-solid.png) | ![VectorCraft](docs/screenshots/craft-vector.png) |
 
-*Our webapp (:11245), not the Craft apps' native UIs. The dashboard opens on a contact sheet of
-the newest renders on this machine; each craft page shows its last run inline.*
+*Our webapp (:11245), not the Craft apps' native UIs. The front page is a gallery of
+the newest renders on this machine, failures included; each craft page plays back its last run.*
+
+| Hands-in: a run, step by step | Depot: every run, with its picture |
+|---|---|
+| ![Hands-in](docs/screenshots/hands-in.png) | ![Depot](docs/screenshots/depot.png) |
 
 ## What You Can Do
 
@@ -140,9 +144,10 @@ Full catalog and the demo contract: [docs/apps/README.md](docs/apps/README.md).
 
 ## Hands-in: see it, hear it
 
-**Hands-in** is the page for demos worth watching. Eight runs stream their CLI steps, and the
-craft page replays them with Play / Pause / Stop / Rewind and a 0.25x-4x speed slider while
-artifacts appear as they land. A hands-in run also starts the Craft app if it is not running,
+**Hands-in** is the player for demos worth watching: the picture on the left, the CLI steps on
+the right. A live run fills in as the engine works. A finished run can be played back, paused,
+stepped and scrubbed at 0.5x to 4x without running it again, also from the Depot, because
+`run.json` keeps the steps and the files each one made. A hands-in run also starts the Craft app if it is not running,
 brings its window to the foreground and maximises it before the first CLI step, so the app is
 on screen while the demo runs. The demo still goes through the headless CLI - the run manifest
 records whether the window actually reached the foreground, so a refusal is visible rather

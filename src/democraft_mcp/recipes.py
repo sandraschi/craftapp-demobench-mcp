@@ -25,7 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import better_demos, grid_macros, paths, real_demos
+from . import better_demos, covers, grid_macros, paths, real_demos
 from .texture_demo import godot_prop, godot_prop_ai
 from .vba_demo import TABLE_NOTE
 from .windows import SolidCraftLiveClient, VectorCraftLiveClient, open_file_in_gui
@@ -593,6 +593,7 @@ def grid_macro_replay(ctx: RunCtx) -> dict | None:
         ("macro.check", {"name": "Summarise", "inputs": {"Table": "E1:G3"}}),
         ("macro.run", {"name": "Summarise", "inputs": {"Table": "E1:G3"}}),
         ("macro.list", {}),
+        ("home.autofitColumnWidth", {"cols": "A:G"}),
         ("file.saveAs", {"path": "macro-replay.pdf"}),
     ]
     argv = ["run"]
@@ -1657,27 +1658,46 @@ def doc_text_extract(ctx: RunCtx) -> dict | None:
 
 def doc_combine_split(ctx: RunCtx) -> dict | None:
     """DocCraft Demo 3: Multi-document PDF merging and consolidation."""
-    min_pdf = (
-        b"%PDF-1.4\n"
-        b"1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
-        b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
-        b"3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\n"
-        b"xref\n0 4\n"
-        b"0000000000 65535 f \n"
-        b"0000000009 00000 n \n"
-        b"0000000052 00000 n \n"
-        b"0000000108 00000 n \n"
-        b"trailer<</Size 4/Root 1 0 R>>\n"
-        b"startxref\n185\n%%EOF\n"
-    )
+    from PIL import Image
 
+    # Two real one-page documents, so the merged file can be checked page by page.
     pdf_a = ctx.run_dir / "doc_a.pdf"
     pdf_b = ctx.run_dir / "doc_b.pdf"
-    pdf_a.write_bytes(min_pdf)
-    pdf_b.write_bytes(min_pdf)
+    for name, target in (("isle-of-the-dead.jpg", pdf_a), ("ruins.jpg", pdf_b)):
+        page = Image.new("RGB", (1400, 1040), (243, 236, 221))
+        with Image.open(Path(__file__).parent / "media" / name) as im:
+            plate = im.convert("RGB")
+        plate.thumbnail((1240, 880))
+        page.paste(plate, ((1400 - plate.width) // 2, (1040 - plate.height) // 2))
+        page.save(target, resolution=150)
     merged_pdf = ctx.run_dir / "combined_bundle.pdf"
 
     res_merge = ctx.do(["combine", str(pdf_a), str(pdf_b), "--out", str(merged_pdf), "--json"])
+
+    pages = 0
+    viewer = ctx.program_files / "PdfCraft" / "pdfcraft-cli.exe"
+    if merged_pdf.is_file() and viewer.is_file():
+        shots = []
+        for number in (1, 2):
+            shot = ctx.run_dir / f"page-{number}.png"
+            step = ctx.do_with(
+                viewer,
+                [
+                    "render",
+                    merged_pdf.name,
+                    "--page",
+                    str(number),
+                    "--dpi",
+                    "96",
+                    "--out",
+                    shot.name,
+                ],
+            )
+            if step.get("success") and shot.is_file():
+                shots.append(shot)
+        pages = len(shots)
+        if shots:
+            covers.side_by_side(shots, ctx.run_dir / "cover.png")
 
     report = [
         "# DocCraft Document Bundle Consolidation Report",
@@ -1686,6 +1706,7 @@ def doc_combine_split(ctx: RunCtx) -> dict | None:
         f"- Target consolidated output: `{merged_pdf.name}`",
         f"- Consolidation status: `{res_merge.get('success', False)}`",
         f"- Output exists: {merged_pdf.is_file()}",
+        f"- Pages PdfCraft could read back: {pages} of 2",
     ]
     (ctx.run_dir / "combine-report.md").write_text("\n".join(report), encoding="utf-8")
     return None

@@ -55,8 +55,9 @@ without trusting this documentation.
 
 ## Running a demo
 
-- Webapp: pick the app in the sidebar, or open `/craft/<app>`.
-- Stream it: tick **Watch it build**, or add `?watch=1` (`/craft/film?demo=timeline-cut&watch=1`).
+- Webapp: pick the app on the Apps page, or open `/craft/<app>`.
+- Watch it: every run from the webapp streams its steps. `/hands-in?run=film/timeline-cut` opens
+  the last run in the player; add `&go=1` to start a new one at once.
 - MCP: `craft(operation="run_demo", app="film", demo="timeline-cut")`.
 - Topics: the webapp sends a topic for demos that have a picker; the MCP `run_demo` operation
   uses the demo's default prompt (pass `model` to switch models).

@@ -1,21 +1,4 @@
-import {
-	Archive,
-	ChevronLeft,
-	ChevronRight,
-	CircleHelp,
-	ExternalLink,
-	LayoutDashboard,
-	LayoutGrid,
-	MessagesSquare,
-	PlayCircle,
-	ScrollText,
-	Search,
-	Settings,
-	Table2,
-	Terminal,
-	Workflow,
-	Wrench,
-} from "lucide-react";
+import { ChevronDown, ExternalLink, Search, Terminal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	Link,
@@ -25,50 +8,31 @@ import {
 	useNavigate,
 } from "react-router-dom";
 import { api } from "../lib/api";
-import { appMeta } from "../lib/appMeta";
 import { useBackend } from "../store/backend";
 
-const BENCH = [
-	{
-		to: "/",
-		label: "Dashboard",
-		icon: LayoutDashboard,
-		testid: "nav-dashboard",
-	},
-	{
-		to: "/hands-in",
-		label: "Hands-in",
-		icon: PlayCircle,
-		testid: "nav-hands-in",
-	},
-	{ to: "/flows", label: "Flows", icon: Workflow, testid: "nav-flows" },
-	{ to: "/studio", label: "Studio", icon: Table2, testid: "nav-studio" },
-	{ to: "/depot", label: "Depot", icon: Archive, testid: "nav-depot" },
-	{ to: "/apps", label: "Builds", icon: LayoutGrid, testid: "nav-apps" },
+const MAIN = [
+	{ to: "/", label: "Gallery", testid: "nav-dashboard" },
+	{ to: "/apps", label: "Apps", testid: "nav-apps" },
+	{ to: "/hands-in", label: "Hands-in", testid: "nav-hands-in" },
+	{ to: "/flows", label: "Flows", testid: "nav-flows" },
+	{ to: "/depot", label: "Depot", testid: "nav-depot" },
+	{ to: "/help", label: "Help", testid: "nav-help" },
 ];
-const SYSTEM = [
-	{ to: "/tools", label: "Tools", icon: Wrench, testid: "nav-tools" },
-	{ to: "/skills", label: "Skills", icon: ScrollText, testid: "nav-skills" },
-	{ to: "/chat", label: "Chat", icon: MessagesSquare, testid: "nav-chat" },
-	{
-		to: "/settings",
-		label: "Settings",
-		icon: Settings,
-		testid: "nav-settings",
-	},
-	{ to: "/help", label: "Help", icon: CircleHelp, testid: "nav-help" },
-	{ to: "/logs", label: "Logs", icon: Terminal, testid: "nav-logs" },
+const MORE = [
+	{ to: "/studio", label: "Studio", testid: "nav-studio" },
+	{ to: "/chat", label: "Chat", testid: "nav-chat" },
+	{ to: "/tools", label: "Tools", testid: "nav-tools" },
+	{ to: "/skills", label: "Skills", testid: "nav-skills" },
+	{ to: "/settings", label: "Settings", testid: "nav-settings" },
+	{ to: "/logs", label: "Logs", testid: "nav-logs" },
 ];
-const TITLES: Record<string, string> = Object.fromEntries(
-	[...BENCH, ...SYSTEM].map((n) => [n.to, n.label]),
-);
 
 export function MockBadge() {
 	return (
 		<span
 			data-testid="mock-badge"
 			title="Not installed on this machine: install it to run the demos"
-			className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300"
+			className="rounded bg-warn/15 px-1.5 py-0.5 text-xs font-semibold tracking-normal text-warn"
 		>
 			MOCK
 		</span>
@@ -76,10 +40,8 @@ export function MockBadge() {
 }
 
 function navClass({ isActive }: { isActive: boolean }) {
-	return `flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors ${
-		isActive
-			? "bg-raised text-paper"
-			: "text-muted hover:bg-raised/60 hover:text-paper"
+	return `py-2.5 text-[15px] whitespace-nowrap ${
+		isActive ? "text-white" : "text-muted hover:text-white"
 	}`;
 }
 
@@ -90,7 +52,6 @@ interface Hit {
 }
 
 export default function AppLayout() {
-	const [collapsed, setCollapsed] = useState(false);
 	const [logsOpen, setLogsOpen] = useState(false);
 	const [paletteOpen, setPaletteOpen] = useState(false);
 	const [query, setQuery] = useState("");
@@ -101,10 +62,16 @@ export default function AppLayout() {
 	const loc = useLocation();
 	const nav = useNavigate();
 	const inputRef = useRef<HTMLInputElement>(null);
+	const moreRef = useRef<HTMLDetailsElement>(null);
 
 	useEffect(() => {
 		refresh();
 	}, [refresh]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at its top, menu closed
+	useEffect(() => {
+		if (moreRef.current) moreRef.current.open = false;
+		window.scrollTo({ top: 0 });
+	}, [loc.pathname]);
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.ctrlKey && e.key === "l") {
@@ -137,7 +104,7 @@ export default function AppLayout() {
 
 	const hits = useMemo<Hit[]>(() => {
 		const all: Hit[] = [
-			...[...BENCH, ...SYSTEM].map((n) => ({
+			...[...MAIN, ...MORE].map((n) => ({
 				label: n.label,
 				hint: "page",
 				to: n.to,
@@ -163,211 +130,117 @@ export default function AppLayout() {
 		).slice(0, 12);
 	}, [apps, query]);
 
-	const craftKey = loc.pathname.startsWith("/craft/")
-		? loc.pathname.split("/")[2]
-		: "";
-	const title =
-		TITLES[loc.pathname] ??
-		apps.find((a) => a.key === craftKey)?.name ??
-		(loc.pathname.startsWith("/flows") ? "Flows" : "craftapp-demobench");
-	const core = apps.filter((a) => a.family !== "community");
-	const own = apps.filter((a) => a.maker === "sandraschi");
-	const community = apps.filter(
-		(a) => a.family === "community" && a.maker !== "sandraschi",
-	);
-
-	const appLink = (a: (typeof apps)[number]) => {
-		const meta = appMeta(a.key);
-		return (
-			<NavLink
-				key={a.key}
-				to={`/craft/${a.key}`}
-				data-testid={`nav-craft-${a.key}`}
-				title={collapsed ? a.name : undefined}
-				className={({ isActive }) =>
-					`flex items-center gap-2.5 rounded-md px-2 py-1 text-sm transition-colors ${
-						isActive ? "bg-raised text-paper" : "text-muted hover:text-paper"
-					}`
-				}
-			>
-				<meta.icon size={15} style={{ color: meta.hue }} className="shrink-0" />
-				{!collapsed && (
-					<>
-						<span className="truncate">{a.name}</span>
-						<span className="ml-auto font-mono text-[11px] text-muted/70">
-							{a.installed ? (a.version ?? "") : "-"}
-						</span>
-					</>
-				)}
-			</NavLink>
-		);
-	};
+	const inMore = MORE.some((n) => n.to === loc.pathname);
 
 	return (
-		<div className="flex min-h-screen">
-			<aside
-				className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-line bg-surface/80 backdrop-blur ${
-					collapsed ? "w-14" : "w-60"
-				}`}
+		<div className="flex min-h-screen flex-col">
+			<header
+				data-testid="topbar"
+				className="page-x flex flex-wrap items-center gap-x-8 gap-y-1 bg-black py-3"
 			>
-				<div className="flex items-center justify-between px-3 pt-3 pb-2">
-					{!collapsed && (
-						<Link to="/" className="leading-tight">
-							<span className="text-[15px] font-semibold tracking-tight">
-								demobench
-							</span>
-							<span className="ml-1.5 font-mono text-[11px] text-muted">
-								{health?.version ?? ""}
-							</span>
-						</Link>
-					)}
-					<button
-						type="button"
-						data-testid="sidebar-toggle"
-						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-						onClick={() => setCollapsed((v) => !v)}
-						className="rounded-md p-1 text-muted hover:bg-raised hover:text-paper"
-					>
-						{collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-					</button>
-				</div>
-				<div className="flex items-center gap-2 px-3 pb-3 text-xs text-muted">
+				<Link to="/" className="text-[19px] font-semibold tracking-tight">
+					demobench
+				</Link>
+				<nav
+					aria-label="Main"
+					className="flex flex-wrap items-center gap-x-6 max-md:order-last max-md:w-full max-md:gap-x-4.5 max-sm:gap-x-3.5"
+				>
+					{MAIN.map((n) => (
+						<NavLink
+							key={n.to}
+							to={n.to}
+							end={n.to === "/"}
+							data-testid={n.testid}
+							className={(s) =>
+								`${navClass(s)} ${n.to === "/help" ? "max-sm:hidden" : ""}`
+							}
+						>
+							{n.label}
+						</NavLink>
+					))}
+					<details ref={moreRef} className="relative">
+						<summary
+							data-testid="nav-more"
+							className={`flex cursor-pointer list-none items-center gap-1 ${navClass({ isActive: inMore })}`}
+						>
+							More <ChevronDown size={15} aria-hidden="true" />
+						</summary>
+						<div className="absolute top-full z-30 flex min-w-44 flex-col rounded-lg bg-raised p-1.5 shadow-2xl max-md:right-0">
+							<NavLink
+								to="/help"
+								className="rounded-md px-3 py-2.5 text-[15px] hover:bg-line sm:hidden"
+							>
+								Help
+							</NavLink>
+							{MORE.map((n) => (
+								<NavLink
+									key={n.to}
+									to={n.to}
+									data-testid={n.testid}
+									className={({ isActive }) =>
+										`rounded-md px-3 py-2.5 text-[15px] hover:bg-line ${isActive ? "text-white" : "text-paper"}`
+									}
+								>
+									{n.label}
+								</NavLink>
+							))}
+						</div>
+					</details>
+				</nav>
+				<button
+					type="button"
+					data-testid="topbar-search"
+					onClick={() => setPaletteOpen(true)}
+					className="ml-auto flex h-11 items-center gap-2.5 rounded-lg bg-bench px-3.5 text-left text-[15px] text-muted hover:bg-raised lg:w-72"
+				>
+					<Search size={17} aria-hidden="true" />
+					<span className="max-lg:sr-only">Find an app or demo</span>
+					<kbd className="ml-auto font-sans text-xs max-lg:hidden">Ctrl K</kbd>
+				</button>
+			</header>
+			<main
+				className={
+					loc.pathname === "/"
+						? "flex-1"
+						: "page-x mx-auto w-full max-w-[1440px] flex-1 pt-10 pb-20"
+				}
+			>
+				<Outlet />
+			</main>
+			<footer className="page-x flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line py-4 text-sm text-muted">
+				<span className="flex items-center gap-2">
 					<span
 						data-testid="backend-dot"
-						className={`inline-block h-1.5 w-1.5 rounded-full ${
-							health
-								? "bg-emerald-400"
-								: status === "down"
-									? "bg-red-400"
-									: "bg-zinc-500"
+						aria-hidden="true"
+						className={`inline-block h-2 w-2 rounded-full ${
+							health ? "bg-pass" : status === "down" ? "bg-fail" : "bg-muted"
 						}`}
 					/>
-					{!collapsed &&
-						(health
-							? `${health.installed} of ${health.apps} apps installed`
-							: status === "down"
-								? "backend not reachable"
-								: "connecting...")}
-				</div>
-				<nav className="flex-1 space-y-4 overflow-y-auto px-2 pb-4">
-					<div className="space-y-0.5">
-						{BENCH.map((n) => (
-							<NavLink
-								key={n.to}
-								to={n.to}
-								end={n.to === "/"}
-								data-testid={n.testid}
-								className={navClass}
-							>
-								<n.icon size={16} className="shrink-0" />
-								{!collapsed && n.label}
-							</NavLink>
-						))}
-					</div>
-					{apps.length > 0 && (
-						<div className="space-y-0.5 border-t border-line pt-3">
-							{!collapsed && (
-								<p className="px-2 pb-1 text-xs text-muted">
-									Storytold ArtCraft
-								</p>
-							)}
-							{core.map(appLink)}
-							{community.length > 0 && (
-								<>
-									{!collapsed && (
-										<p className="px-2 pt-3 pb-1 text-xs text-muted">
-											Community
-										</p>
-									)}
-									{community.map(appLink)}
-								</>
-							)}
-							{own.length > 0 && (
-								<>
-									{!collapsed && (
-										<p className="px-2 pt-3 pb-1 text-xs text-muted">
-											sandraschi
-										</p>
-									)}
-									{own.map(appLink)}
-								</>
-							)}
-						</div>
-					)}
-					<div className="space-y-0.5 border-t border-line pt-3">
-						{SYSTEM.map((n) => (
-							<NavLink
-								key={n.to}
-								to={n.to}
-								data-testid={n.testid}
-								className={navClass}
-							>
-								<n.icon size={16} className="shrink-0" />
-								{!collapsed && n.label}
-							</NavLink>
-						))}
-					</div>
-				</nav>
-			</aside>
-			<div className="flex min-w-0 flex-1 flex-col">
-				<header
-					className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bench/85 px-5 py-2.5 backdrop-blur"
-					data-testid="topbar"
+					{health
+						? `Version ${health.version ?? "unknown"}, ${health.installed} of ${health.apps} apps installed`
+						: status === "down"
+							? "Backend not reachable"
+							: "Connecting..."}
+				</span>
+				<span>Made in Vienna</span>
+				<button
+					type="button"
+					data-testid="topbar-logs"
+					onClick={() => setLogsOpen((v) => !v)}
+					className="ml-auto flex items-center gap-2 py-1.5 hover:text-paper"
 				>
-					<span
-						data-testid="topbar-title"
-						className="truncate text-sm font-medium"
-					>
-						{title}
-					</span>
-					<button
-						type="button"
-						data-testid="topbar-search"
-						onClick={() => setPaletteOpen(true)}
-						className="ml-auto flex w-56 items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-left text-xs text-muted hover:border-zinc-600 max-md:w-auto"
-					>
-						<Search size={14} />
-						<span className="max-md:hidden">Jump to app or demo</span>
-						<kbd className="ml-auto font-mono text-[10px] max-md:hidden">
-							Ctrl K
-						</kbd>
-					</button>
-					<button
-						type="button"
-						data-testid="topbar-logs"
-						aria-label="Logs (Ctrl+L)"
-						onClick={() => setLogsOpen((v) => !v)}
-						className="rounded-md p-1.5 text-muted hover:bg-raised hover:text-paper"
-					>
-						<Terminal size={16} />
-					</button>
-					<Link
-						data-testid="topbar-help"
-						to="/help"
-						aria-label="Help"
-						className="rounded-md p-1.5 text-muted hover:bg-raised hover:text-paper"
-					>
-						<CircleHelp size={16} />
-					</Link>
-					<a
-						data-testid="topbar-popout"
-						aria-label="Open this page in a new window"
-						href={`${loc.pathname}${loc.search}`}
-						target="_blank"
-						rel="noreferrer"
-						className="rounded-md p-1.5 text-muted hover:bg-raised hover:text-paper"
-					>
-						<ExternalLink size={16} />
-					</a>
-				</header>
-				<main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
-					<Outlet />
-				</main>
-				<footer className="border-t border-line px-6 py-3 text-xs text-muted">
-					craftapp-demobench - every Craft app, run for real on this machine.
-					Vienna.
-				</footer>
-			</div>
+					<Terminal size={15} aria-hidden="true" /> Logs
+				</button>
+				<a
+					data-testid="topbar-popout"
+					href={`${loc.pathname}${loc.search}`}
+					target="_blank"
+					rel="noreferrer"
+					className="flex items-center gap-2 py-1.5 hover:text-paper"
+				>
+					<ExternalLink size={15} aria-hidden="true" /> New window
+				</a>
+			</footer>
 
 			{paletteOpen && (
 				<div className="fixed inset-0 z-40 flex items-start justify-center pt-[14vh]">
@@ -427,7 +300,7 @@ export default function AppLayout() {
 			{logsOpen && (
 				<div
 					data-testid="logs-modal"
-					className="fixed right-4 top-14 z-30 max-h-[70vh] w-[440px] overflow-auto rounded-lg border border-line bg-surface/95 p-3 text-sm shadow-2xl backdrop-blur"
+					className="fixed right-4 bottom-16 z-30 max-h-[70vh] w-[min(440px,92vw)] overflow-auto rounded-lg border border-line bg-surface/95 p-3 text-sm shadow-2xl backdrop-blur"
 				>
 					<p className="mb-2 font-medium">Logs</p>
 					{logs.map((l) => (

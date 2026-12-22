@@ -14,6 +14,7 @@ import HandsIn from "./pages/HandsIn";
 import Help from "./pages/Help";
 import Logs from "./pages/Logs";
 import Onboarding from "./pages/Onboarding";
+import RunPage from "./pages/RunPage";
 import Settings from "./pages/Settings";
 import Skills from "./pages/Skills";
 import Studio from "./pages/Studio";
@@ -30,6 +31,7 @@ createRoot(rootEl).render(
 					<Route index element={<Dashboard />} />
 					<Route path="apps" element={<Apps />} />
 					<Route path="depot" element={<Depot />} />
+					<Route path="depot/:app/:demo/:id" element={<RunPage />} />
 					<Route path="inbox" element={<Navigate to="/depot" replace />} />
 					<Route path="hands-in" element={<HandsIn />} />
 					<Route path="studio" element={<Studio />} />

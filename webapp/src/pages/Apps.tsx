@@ -1,17 +1,86 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { MockBadge } from "../components/AppLayout";
-import { todayLocal } from "../lib/api";
+import { api, apiBase, type CraftApp, type Run, todayLocal } from "../lib/api";
+import { appMeta } from "../lib/appMeta";
 import { useBackend } from "../store/backend";
+
+function Card({ a, run, today }: { a: CraftApp; run?: Run; today: string }) {
+	const meta = appMeta(a.key);
+	const built = a.modified ?? "";
+	return (
+		<li data-testid={`app-row-${a.key}`}>
+			<Link to={`/craft/${a.key}`} className="group block">
+				<span className="block aspect-[16/10] overflow-hidden rounded-[3px] bg-surface">
+					{run?.cover ? (
+						<img
+							src={`${apiBase()}${run.cover.url}`}
+							alt=""
+							loading="lazy"
+							className="h-full w-full object-cover object-top group-hover:brightness-110"
+						/>
+					) : (
+						<span className="grid h-full place-items-center">
+							<meta.icon
+								size={36}
+								strokeWidth={1.5}
+								style={{ color: meta.hue }}
+								className={a.installed ? "" : "opacity-40"}
+							/>
+						</span>
+					)}
+				</span>
+				<span className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+					<span className="font-semibold">{a.name}</span>
+					{!a.installed && <MockBadge />}
+				</span>
+				<span className="line-clamp-2 block text-[15px] text-muted group-hover:text-paper">
+					{a.tagline}
+				</span>
+			</Link>
+			<p className="mt-1 text-sm text-muted">
+				{a.demos.length} {a.demos.length === 1 ? "demo" : "demos"}
+				{a.version && `, ${a.version}`}
+				{built &&
+					`, built ${
+						built.startsWith(today)
+							? "today"
+							: new Date(built).toLocaleDateString(undefined, {
+									day: "numeric",
+									month: "short",
+								})
+					}`}
+				{a.drift && (
+					<span data-testid={`app-drift-${a.key}`} className="text-warn">
+						{" "}
+						(accepted: {a.baseline_version ?? "none"})
+					</span>
+				)}
+			</p>
+		</li>
+	);
+}
 
 export default function Apps() {
 	const { apps, status } = useBackend();
 	const [q, setQ] = useState("");
+	const [runs, setRuns] = useState<Run[]>([]);
+	const [kpis, setKpis] = useState<{ label: string; value: number | string }[]>(
+		[],
+	);
 	const today = todayLocal();
 
-	const filtered = useMemo(() => {
+	useEffect(() => {
+		api<{ tiles: Run[] }>("/api/gallery?limit=200")
+			.then((g) => setRuns(g.tiles ?? []))
+			.catch(() => {});
+		api<{ kpis: { label: string; value: number | string }[] }>("/api/dashboard")
+			.then((d) => setKpis(d.kpis ?? []))
+			.catch(() => {});
+	}, []);
+
+	const shown = useMemo(() => {
 		const needle = q.trim().toLowerCase();
-		if (!needle) return apps;
 		return apps.filter((a) =>
 			[a.name, a.tagline, a.clone_of, a.description]
 				.join(" ")
@@ -19,182 +88,110 @@ export default function Apps() {
 				.includes(needle),
 		);
 	}, [apps, q]);
-
-	const installed = apps.filter((a) => a.installed).length;
-	const fresh = apps.filter((a) => (a.modified ?? "").startsWith(today)).length;
+	const pictureOf = (a: CraftApp) => {
+		for (const d of a.demos) {
+			const run = runs.find(
+				(r) => r.app === a.key && r.demo === d.id && r.success !== false,
+			);
+			if (run) return run;
+		}
+		return undefined;
+	};
+	const groups: [string, string, CraftApp[]][] = [
+		[
+			"Storytold ArtCraft",
+			"The original family.",
+			shown.filter((a) => a.family !== "community"),
+		],
+		[
+			"sandraschi",
+			"Independent apps, built to the same conventions.",
+			shown.filter((a) => a.maker === "sandraschi"),
+		],
+		[
+			"Community",
+			"Built by others. SolidCraft updates itself in place, so its version can move between runs.",
+			shown.filter((a) => a.family === "community" && a.maker !== "sandraschi"),
+		],
+	];
 	const drift = apps.filter((a) => a.drift).length;
 
-	if (!apps.length && status !== "ready")
-		return (
-			<div>
-				<h1 className="text-3xl font-bold">Craft apps</h1>
-				<p className="mt-2 text-muted" data-testid="apps-loading">
+	return (
+		<div>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Apps</h1>
+			{!apps.length && status !== "ready" ? (
+				<p className="mt-3 text-muted" data-testid="apps-loading">
 					{status === "down"
 						? "The backend did not answer, so there is nothing to list."
 						: "Asking every installed app for its version..."}
 				</p>
-			</div>
-		);
-
-	return (
-		<div>
-			<h1 className="text-3xl font-bold">Craft apps</h1>
-			<p className="mt-2 text-muted">
-				{apps.length} native Rust apps, one per craft. Versions below are read
-				from the CLI actually installed on this machine - not from GitHub, not
-				from a release feed. Upstream ships new builds several times a week, so
-				the table is a snapshot: treat the version as evidence, never as a pin.
-			</p>
-
-			<div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-				<div className="rounded-md border border-line bg-surface p-3">
-					<p className="text-2xl font-bold">
-						{installed}/{apps.length}
+			) : (
+				<>
+					<p className="mt-2 max-w-[68ch] text-muted">
+						Versions are read from the programs on this machine, not from a
+						release feed.{" "}
+						{drift > 0 &&
+							`${drift} changed since their version was last accepted; accept them with craft_commands(force=True).`}
 					</p>
-					<p className="text-sm text-muted">installed</p>
-				</div>
-				<div className="rounded-md border border-line bg-surface p-3">
-					<p className="text-2xl font-bold">{fresh}</p>
-					<p className="text-sm text-muted">built today</p>
-				</div>
-				<div className="rounded-md border border-line bg-surface p-3">
-					<p className="text-2xl font-bold">{drift}</p>
-					<p className="text-sm text-muted">drift vs baseline</p>
-				</div>
-				<div className="rounded-md border border-line bg-surface p-3">
-					<p className="text-2xl font-bold">
-						{apps.reduce((n, a) => n + a.demos.length, 0)}
-					</p>
-					<p className="text-sm text-muted">runnable demos</p>
-				</div>
-			</div>
-
-			<div className="mt-4 flex items-center gap-2">
-				<input
-					value={q}
-					onChange={(e) => setQ(e.target.value)}
-					placeholder="Filter apps, taglines, targets"
-					data-testid="apps-filter"
-					className="w-full max-w-sm rounded-md border border-line bg-surface px-3 py-1.5 text-sm"
-				/>
-				<span className="text-sm text-muted">
-					{filtered.length} of {apps.length}
-				</span>
-			</div>
-
-			<div className="mt-4 overflow-x-auto rounded-md border border-line">
-				<table data-testid="apps-table" className="w-full text-left text-sm">
-					<thead className="bg-surface text-xs uppercase tracking-wider text-muted">
-						<tr>
-							<th className="px-3 py-2 font-medium">App</th>
-							<th className="px-3 py-2 font-medium">Version</th>
-							<th className="px-3 py-2 font-medium">Built</th>
-							<th className="px-3 py-2 font-medium">Status</th>
-							<th className="px-3 py-2 font-medium">Demos</th>
-						</tr>
-					</thead>
-					<tbody>
-						{filtered.map((a) => {
-							const isToday = (a.modified ?? "").startsWith(today);
-							return (
-								<tr
-									key={a.key}
-									data-testid={`app-row-${a.key}`}
-									className="border-t border-line align-top hover:bg-slate-900/60"
-								>
-									<td className="px-3 py-2">
-										<div className="flex flex-wrap items-center gap-2">
-											<Link
-												to={`/craft/${a.key}`}
-												className="font-semibold hover:text-amber-400"
-											>
-												{a.name}
-											</Link>
-											{a.clone_of && (
-												<span className="rounded-md bg-raised px-1.5 py-0.5 text-xs text-muted">
-													vs {a.clone_of}
-												</span>
-											)}
-											{a.drift && (
-												<span
-													data-testid={`app-drift-${a.key}`}
-													className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-300"
-												>
-													drift
-												</span>
-											)}
-										</div>
-										<p className="text-muted">{a.tagline}</p>
-										<p
-											className="mt-0.5 max-w-2xl text-xs text-muted"
-											title={a.description}
-										>
-											{a.description}
-										</p>
-										{a.gaps.length > 0 && (
-											<p className="mt-1 text-xs text-slate-500">
-												{a.gaps.length} known gap
-												{a.gaps.length === 1 ? "" : "s"} - {a.gaps[0]}
-											</p>
-										)}
-									</td>
-									<td className="whitespace-nowrap px-3 py-2 font-mono">
-										{a.version ?? "-"}
-										{a.baseline_version && a.baseline_version !== a.version && (
-											<span className="ml-1 text-xs text-amber-300">
-												(base {a.baseline_version})
+					<div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+						<input
+							type="search"
+							aria-label="Find an app"
+							value={q}
+							onChange={(e) => setQ(e.target.value)}
+							placeholder="Name, job or the program it replaces"
+							data-testid="apps-filter"
+							className="field w-[min(100%,340px)]"
+						/>
+						<span className="text-[15px] text-muted">
+							{shown.length} of {apps.length}
+						</span>
+					</div>
+					<div data-testid="apps-table">
+						{groups.map(
+							([name, note, list]) =>
+								list.length > 0 && (
+									<section key={name} className="mt-11">
+										<h2 className="text-2xl font-semibold tracking-[-0.02em]">
+											{name}
+											<span className="ml-2.5 font-normal text-muted">
+												{list.length}
 											</span>
-										)}
-									</td>
-									<td className="whitespace-nowrap px-3 py-2 font-mono text-muted">
-										{a.modified ? (
-											<>
-												{a.modified.slice(0, 10)}
-												<span
-													className={
-														isToday
-															? "ml-1 text-amber-300"
-															: "ml-1 text-slate-500"
-													}
-												>
-													{isToday ? "today" : a.modified.slice(11, 16)}
-												</span>
-											</>
-										) : (
-											"-"
-										)}
-									</td>
-									<td className="whitespace-nowrap px-3 py-2">
-										{a.installed ? (
-											<span className="text-emerald-400">installed</span>
-										) : (
-											<span className="flex items-center gap-1 text-muted">
-												missing <MockBadge />
-											</span>
-										)}
-									</td>
-									<td className="px-3 py-2 text-muted">{a.demos.length}</td>
-								</tr>
-							);
-						})}
-						{filtered.length === 0 && (
-							<tr>
-								<td colSpan={5} className="px-3 py-6 text-center text-muted">
-									No app matches "{q}".
-								</td>
-							</tr>
+										</h2>
+										<p className="mt-1 text-[15px] text-muted">{note}</p>
+										<ul className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-x-3.5 gap-y-8">
+											{list.map((a) => (
+												<Card
+													key={a.key}
+													a={a}
+													run={pictureOf(a)}
+													today={today}
+												/>
+											))}
+										</ul>
+									</section>
+								),
 						)}
-					</tbody>
-				</table>
-			</div>
-
-			<p className="mt-3 text-sm text-muted">
-				Built = the CLI file's own timestamp, so a launcher update shows here
-				before GitHub publishes the tag. Drift compares the installed build
-				against the last accepted baseline; accepting it is deliberate (
-				<code>craft_commands(force=True)</code>) so a silent engine upgrade
-				never looks like a green run.
-			</p>
+						{shown.length === 0 && (
+							<p className="mt-8 text-muted">No app matches "{q}".</p>
+						)}
+					</div>
+				</>
+			)}
+			{kpis.length > 0 && (
+				<dl className="mt-16 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-4">
+					{kpis.map((k) => (
+						<div
+							key={k.label}
+							data-testid={`kpi-${k.label.toLowerCase().replace(/\s+/g, "-")}`}
+							className="flex flex-col-reverse"
+						>
+							<dt className="text-sm text-muted">{k.label}</dt>
+							<dd className="text-2xl font-semibold tabular-nums">{k.value}</dd>
+						</div>
+					))}
+				</dl>
+			)}
 		</div>
 	);
 }

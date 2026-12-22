@@ -1,206 +1,158 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, apiBase } from "../lib/api";
+import Mosaic from "../components/Mosaic";
+import { api, type Run, shortTitle, stampOf } from "../lib/api";
 
-interface Run {
-	app: string;
-	demo: string;
-	run_id: string;
-	started?: string;
-	topic?: string;
-	artifacts: number;
-	files: string[];
-	inputs: string[];
-	latest: boolean;
-}
+type View = "cards" | "list";
+type Kind = "latest" | "all" | "failed";
 
-function artifactUrl(run: Run, file: string): string {
-	return run.latest
-		? `${apiBase()}/api/artifacts/${run.app}/${run.demo}/${file}`
-		: `${apiBase()}/api/history/${run.app}/${run.demo}/${run.run_id}/${file}`;
-}
-
-function when(iso?: string): string {
-	if (!iso) return "unknown time";
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
-}
+const PAGE = 48;
+const open = (r: Run) => `/depot/${r.app}/${r.demo}/${r.run_id}`;
 
 export default function Depot() {
 	const [runs, setRuns] = useState<Run[]>([]);
 	const [query, setQuery] = useState("");
-	const [loading, setLoading] = useState(true);
-	const [failed, setFailed] = useState(false);
-	const [view, setView] = useState<"cards" | "list">(() => {
-		const stored = localStorage.getItem("democraft.depot.view");
-		return stored === "list" ? "list" : "cards";
+	const [kind, setKind] = useState<Kind>("latest");
+	const [limit, setLimit] = useState(PAGE);
+	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+	const [view, setView] = useState<View>(() => {
+		try {
+			return localStorage.getItem("democraft.depot.view") === "list"
+				? "list"
+				: "cards";
+		} catch {
+			return "cards";
+		}
 	});
 
 	useEffect(() => {
 		api<{ runs: Run[] }>("/api/runs")
 			.then((j) => {
 				setRuns(j.runs);
-				setLoading(false);
+				setState("ready");
 			})
-			.catch(() => {
-				setFailed(true);
-				setLoading(false);
-			});
+			.catch(() => setState("failed"));
 	}, []);
 
-	function pick(next: "cards" | "list") {
+	function pick(next: View) {
 		setView(next);
-		localStorage.setItem("democraft.depot.view", next);
+		try {
+			localStorage.setItem("democraft.depot.view", next);
+		} catch {
+			/* private window: the choice just does not stick */
+		}
 	}
 
-	const shown = runs.filter((r) =>
-		`${r.app}/${r.demo} ${r.topic ?? ""}`
-			.toLowerCase()
-			.includes(query.toLowerCase()),
+	const needle = query.trim().toLowerCase();
+	const found = runs.filter(
+		(r) =>
+			(kind === "all" ||
+				(kind === "latest" ? r.latest : r.success === false)) &&
+			`${r.app}/${r.demo} ${r.name ?? ""} ${r.title ?? ""} ${r.topic ?? ""}`
+				.toLowerCase()
+				.includes(needle),
 	);
+	const shown = found.slice(0, limit);
+	const kinds: [Kind, string, number][] = [
+		["latest", "Newest of each demo", runs.filter((r) => r.latest).length],
+		["all", "Every run", runs.length],
+		["failed", "Failed", runs.filter((r) => r.success === false).length],
+	];
 
 	return (
 		<div data-testid="depot-page">
-			<h1 className="text-2xl font-bold">Depot - every demo run</h1>
-			<p className="mt-1 text-sm text-muted">
-				Each run keeps its artifacts and provenance; the newest stays live,
-				older runs move to history.
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Depot</h1>
+			<p className="mt-2 max-w-[60ch] text-muted">
+				Every run keeps its files, its steps and how it ended. Nothing is
+				overwritten.
 			</p>
-			<div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-				<label htmlFor="depot-search">Search</label>
+			<div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+				<fieldset className="flex flex-wrap gap-2">
+					<legend className="sr-only">Which runs</legend>
+					{kinds.map(([id, label, n]) => (
+						<button
+							key={id}
+							type="button"
+							data-testid={`depot-${id}`}
+							aria-pressed={kind === id}
+							onClick={() => {
+								setKind(id);
+								setLimit(PAGE);
+							}}
+							className={`chip ${kind === id ? "chip-on" : ""}`}
+						>
+							{label}
+							<span className="ml-1.5 opacity-65">{n}</span>
+						</button>
+					))}
+				</fieldset>
 				<input
-					id="depot-search"
+					type="search"
+					aria-label="Find a run"
 					data-testid="depot-search"
 					value={query}
-					onChange={(e) => setQuery(e.target.value)}
-					placeholder="filter app/demo/topic..."
-					className="rounded-md bg-raised p-1"
+					onChange={(e) => {
+						setQuery(e.target.value);
+						setLimit(PAGE);
+					}}
+					placeholder="App, demo or topic"
+					className="field w-64"
 				/>
-				<span data-testid="depot-count" className="text-muted">
-					{shown.length} of {runs.length} runs
+				<span data-testid="depot-count" className="text-[15px] text-muted">
+					{found.length} of {runs.length} runs
 				</span>
-				<div className="ml-auto flex gap-1">
-					<button
-						type="button"
-						data-testid="depot-view-cards"
-						onClick={() => pick("cards")}
-						className={`rounded-md px-3 py-1 ${
-							view === "cards"
-								? "bg-accent font-semibold text-zinc-950"
-								: "bg-raised text-muted"
-						}`}
-					>
-						Cards
-					</button>
-					<button
-						type="button"
-						data-testid="depot-view-list"
-						onClick={() => pick("list")}
-						className={`rounded-md px-3 py-1 ${
-							view === "list"
-								? "bg-accent font-semibold text-zinc-950"
-								: "bg-raised text-muted"
-						}`}
-					>
-						List
-					</button>
-				</div>
+				<fieldset className="flex gap-1 sm:ml-auto">
+					<legend className="sr-only">Layout</legend>
+					{(["cards", "list"] as const).map((v) => (
+						<button
+							key={v}
+							type="button"
+							data-testid={`depot-view-${v}`}
+							aria-pressed={view === v}
+							onClick={() => pick(v)}
+							className={`chip ${view === v ? "chip-on" : ""}`}
+						>
+							{v === "cards" ? "Pictures" : "List"}
+						</button>
+					))}
+				</fieldset>
 			</div>
 
-			{loading && <p className="mt-3 text-sm text-muted">Loading runs...</p>}
-			{failed && (
-				<p className="mt-3 text-sm text-amber-300">
-					Backend unreachable - start it and retry.
+			{state !== "ready" && (
+				<p className="mt-8 text-muted" role="status">
+					{state === "loading"
+						? "Loading runs..."
+						: "The backend did not answer. Start it with start.bat, then reload this page."}
 				</p>
 			)}
-			{!loading && !failed && !runs.length && (
-				<p className="mt-3 text-sm text-muted">
-					No demo runs yet. Run one from any Craft page - every attempt lands
-					here, including failures.
+			{state === "ready" && found.length === 0 && (
+				<p className="mt-8 text-muted">
+					{runs.length
+						? "No run matches."
+						: "No runs yet. Every demo you run lands here, failures included."}
 				</p>
 			)}
 
 			{view === "cards" ? (
-				<div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-					{shown.map((r) => (
-						<article
-							key={`${r.app}/${r.demo}/${r.run_id}`}
-							data-testid="depot-card"
-							className="rounded-md border border-line bg-surface p-4 text-sm"
-						>
-							<div className="flex items-start justify-between gap-2">
-								<div>
-									<p className="font-semibold">
-										{r.app}/{r.demo}
-									</p>
-									<p className="text-xs text-muted">{when(r.started)}</p>
-								</div>
-								<span
-									className={`rounded-md px-2 py-0.5 text-xs ${
-										r.latest
-											? "bg-emerald-500/20 text-emerald-300"
-											: "bg-raised text-muted"
-									}`}
-								>
-									{r.latest ? "latest" : r.run_id}
-								</span>
-							</div>
-							{r.topic && <p className="mt-2 text-muted">Topic: {r.topic}</p>}
-							<p className="mt-1 text-xs text-muted">{r.artifacts} artifacts</p>
-							{r.inputs.length > 0 && (
-								<p className="mt-2 text-xs text-muted">
-									source:{" "}
-									{r.inputs.map((f) => (
-										<a
-											key={f}
-											data-testid="depot-source"
-											href={artifactUrl(r, f)}
-											target="_blank"
-											rel="noreferrer"
-											className="mr-2 underline"
-										>
-											{f}
-										</a>
-									))}
-								</p>
-							)}
-							<div className="mt-2 flex flex-wrap gap-2 text-xs">
-								{r.files.slice(0, 6).map((f) => (
-									<a
-										key={f}
-										href={artifactUrl(r, f)}
-										target="_blank"
-										rel="noreferrer"
-										className="rounded-md bg-raised px-2 py-1 underline"
-									>
-										{f.split("/").pop()}
-									</a>
-								))}
-							</div>
-							<div className="mt-3 flex gap-3 text-xs">
-								<Link to={`/craft/${r.app}`} className="underline">
-									Open app
-								</Link>
-								<Link
-									to={`/craft/${r.app}?demo=${r.demo}&watch=1`}
-									className="underline"
-								>
-									Replay hands-in
-								</Link>
-							</div>
-						</article>
-					))}
+				<div className="mt-8">
+					<Mosaic
+						runs={shown}
+						linkFor={open}
+						caption={(r) => `${shortTitle(r)}, ${stampOf(r)}`}
+						testid="depot-grid"
+						tileId="depot-card"
+					/>
 				</div>
 			) : (
-				<div className="mt-4 overflow-x-auto">
-					<table className="w-full text-left text-sm">
-						<thead className="text-xs uppercase tracking-wide text-muted">
+				<div className="mt-6 overflow-x-auto">
+					<table className="w-full text-left text-[15px]">
+						<thead className="text-sm text-muted">
 							<tr>
-								<th className="py-2 pr-4">Run</th>
-								<th className="py-2 pr-4">When</th>
-								<th className="py-2 pr-4">Topic</th>
-								<th className="py-2 pr-4">Artifacts</th>
-								<th className="py-2">Links</th>
+								<th className="py-2 pr-4 font-medium">Run</th>
+								<th className="py-2 pr-4 font-medium">Started</th>
+								<th className="py-2 pr-4 font-medium">Topic</th>
+								<th className="py-2 pr-4 text-right font-medium">Files</th>
+								<th className="py-2 font-medium">Ended</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -210,38 +162,46 @@ export default function Depot() {
 									data-testid="depot-row"
 									className="border-t border-line"
 								>
-									<td className="py-2 pr-4 font-semibold">
-										{r.app}/{r.demo}
-										{r.latest && (
-											<span className="ml-2 rounded-md bg-emerald-500/20 px-1 text-xs text-emerald-300">
-												latest
-											</span>
-										)}
+									<td className="py-2.5 pr-4">
+										<Link
+											to={open(r)}
+											className="font-semibold hover:underline"
+										>
+											{r.name ?? r.app}
+										</Link>{" "}
+										<span className="text-muted">{shortTitle(r)}</span>
 									</td>
-									<td className="py-2 pr-4 text-muted">{when(r.started)}</td>
-									<td className="py-2 pr-4 text-muted">{r.topic || "-"}</td>
-									<td className="py-2 pr-4">{r.artifacts}</td>
-									<td className="py-2">
-										<Link to={`/craft/${r.app}`} className="mr-3 underline">
-											app
-										</Link>
-										{r.files.slice(0, 3).map((f) => (
-											<a
-												key={f}
-												href={artifactUrl(r, f)}
-												target="_blank"
-												rel="noreferrer"
-												className="mr-3 underline"
-											>
-												{f.split("/").pop()}
-											</a>
-										))}
+									<td className="py-2.5 pr-4 whitespace-nowrap text-muted">
+										{stampOf(r)}
+									</td>
+									<td className="py-2.5 pr-4 text-muted">{r.topic}</td>
+									<td className="py-2.5 pr-4 text-right tabular-nums">
+										{r.artifacts}
+									</td>
+									<td className="py-2.5">
+										{r.success === false ? (
+											<span className="text-fail">failed</span>
+										) : r.success ? (
+											<span className="text-pass">worked</span>
+										) : (
+											<span className="text-muted">not recorded</span>
+										)}
 									</td>
 								</tr>
 							))}
 						</tbody>
 					</table>
 				</div>
+			)}
+			{found.length > limit && (
+				<button
+					type="button"
+					data-testid="depot-more"
+					onClick={() => setLimit((n) => n + PAGE)}
+					className="btn-quiet mt-9"
+				>
+					Show {Math.min(PAGE, found.length - limit)} more
+				</button>
 			)}
 		</div>
 	);

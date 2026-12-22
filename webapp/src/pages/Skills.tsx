@@ -20,10 +20,10 @@ export default function Skills() {
 	}, []);
 	return (
 		<div data-testid="skills-page">
-			<h1 className="text-2xl font-bold">Skills</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Skills</h1>
 			{loading && <p className="mt-2 text-sm text-muted">Loading skills...</p>}
 			{failed && (
-				<p className="mt-2 text-sm text-amber-300">
+				<p className="mt-2 text-sm text-warn">
 					Backend unreachable - start it and retry.
 				</p>
 			)}

@@ -6,7 +6,7 @@ export default function Onboarding() {
 	const { missing } = useBackend();
 	return (
 		<div data-testid="onboarding-page">
-			<h1 className="text-2xl font-bold">Onboarding</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Onboarding</h1>
 			<ol className="mt-3 flex list-decimal flex-col gap-3 pl-5 text-sm">
 				<li>
 					Install the Craft apps from getartcraft.com/apps (default paths).{" "}

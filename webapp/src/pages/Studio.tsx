@@ -78,7 +78,7 @@ export default function Studio() {
 		<div data-testid="studio-page">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div>
-					<h1 className="text-2xl font-bold">Studio</h1>
+					<h1 className="text-4xl font-semibold tracking-[-0.03em]">Studio</h1>
 					<p className="mt-1 max-w-3xl text-sm text-muted">
 						GridCraft's web build embedded in this page through the same-origin{" "}
 						<code>?host=parent</code> bridge. The host hands it a CSV and
@@ -90,7 +90,7 @@ export default function Studio() {
 					<button
 						type="button"
 						onClick={sendSample}
-						className="rounded-md bg-accent px-4 py-2 font-semibold text-zinc-950"
+						className="rounded-md bg-accent px-4 py-2 font-semibold text-ink"
 					>
 						Send sample CSV
 					</button>
@@ -109,7 +109,7 @@ export default function Studio() {
 			<div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
 				<span>{status}</span>
 				{dirty && (
-					<span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-amber-300">
+					<span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-warn">
 						unsaved changes
 					</span>
 				)}

@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { api, type Flow } from "../lib/api";
 
 const BADGE: Record<string, string> = {
-	ready: "bg-emerald-500/20 text-emerald-300",
-	exploratory: "bg-amber-500/20 text-amber-300",
+	ready: "bg-emerald-500/20 text-pass",
+	exploratory: "bg-amber-500/20 text-warn",
 	blocked: "bg-raised text-muted",
 };
 
@@ -22,7 +22,7 @@ export default function Flows() {
 		<div data-testid="flows-page">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div>
-					<h1 className="text-2xl font-bold">Flows</h1>
+					<h1 className="text-4xl font-semibold tracking-[-0.03em]">Flows</h1>
 					<p className="mt-1 max-w-2xl text-sm text-muted">
 						Readymade multi-app sequences: grade in PhotoCraft, lay out in
 						DesignCraft, assemble in PdfCraft. Each flow is an ordered list of
@@ -33,14 +33,14 @@ export default function Flows() {
 				<Link
 					to="/flows/new"
 					data-testid="flow-new"
-					className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-zinc-950"
+					className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink"
 				>
 					New flow
 				</Link>
 			</div>
 
 			{failed && (
-				<p className="mt-3 text-sm text-amber-300">
+				<p className="mt-3 text-sm text-warn">
 					Backend unreachable - start it and retry.
 				</p>
 			)}
@@ -67,9 +67,7 @@ export default function Flows() {
 							{flow.steps.map((s) => s.app).join(" -> ")}
 						</p>
 						{flow.status === "blocked" && flow.blocked_reason && (
-							<p className="mt-2 text-xs text-amber-300">
-								{flow.blocked_reason}
-							</p>
+							<p className="mt-2 text-xs text-warn">{flow.blocked_reason}</p>
 						)}
 						<div className="mt-3 flex gap-3 text-sm">
 							<Link to={`/flows/${flow.id}`} className="underline">

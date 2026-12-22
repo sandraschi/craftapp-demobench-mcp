@@ -259,7 +259,7 @@ export default function FlowEditor() {
 										steps: f.steps.filter((_, i) => i !== index),
 									}))
 								}
-								className="rounded-md bg-raised px-2 text-red-300"
+								className="rounded-md bg-raised px-2 text-fail"
 							>
 								Remove
 							</button>
@@ -268,14 +268,14 @@ export default function FlowEditor() {
 				))}
 			</div>
 
-			{toast && <p className="mt-3 text-sm text-amber-300">{toast}</p>}
+			{toast && <p className="mt-3 text-sm text-warn">{toast}</p>}
 
 			<div className="mt-4 flex gap-2">
 				<button
 					type="button"
 					onClick={save}
 					disabled={busy}
-					className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-40"
+					className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
 				>
 					{busy ? "Saving..." : "Save"}
 				</button>
@@ -283,7 +283,7 @@ export default function FlowEditor() {
 					<button
 						type="button"
 						onClick={remove}
-						className="rounded-md bg-raised px-4 py-2 text-sm text-red-300"
+						className="rounded-md bg-raised px-4 py-2 text-sm text-fail"
 					>
 						Delete
 					</button>

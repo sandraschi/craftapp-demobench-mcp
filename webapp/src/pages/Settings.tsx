@@ -22,7 +22,7 @@ export default function Settings() {
 	const anyOk = providers.some((p) => p.ok);
 	return (
 		<div data-testid="settings-page">
-			<h1 className="text-2xl font-bold">Settings</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Settings</h1>
 			<div
 				data-testid="backend-health"
 				className="mt-3 rounded-md border border-line bg-surface p-3 text-sm"
@@ -60,7 +60,7 @@ export default function Settings() {
 						</p>
 					)}
 					{!anyOk && (
-						<p className="text-sm text-amber-300">
+						<p className="text-sm text-warn">
 							No LLM detected. Chat and AI steps are disabled until a provider
 							appears.
 						</p>

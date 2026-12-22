@@ -13,3 +13,8 @@ inputs, not evidence of any specific pipeline.
 
 They are used here to exercise PhotoCraft's batch/actions engine, and are
 re-encoded only; the treatment is applied by `assets/photo/batch-actions.json`.
+
+## Painting
+
+- `isle-of-the-dead.jpg` - Arnold Boecklin, Isle of the Dead (black and white reproduction), public domain. Input for
+  PhotoCraft's plate demo, WordCraft's report and DocCraft's merge.

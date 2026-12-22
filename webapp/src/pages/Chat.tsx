@@ -130,7 +130,7 @@ export default function Chat() {
 
 	return (
 		<div data-testid="chat-page">
-			<h1 className="text-2xl font-bold">Chat</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Chat</h1>
 			<div
 				data-testid="chat-controls"
 				className="mt-2 flex flex-wrap items-center gap-2 text-sm"
@@ -209,7 +209,7 @@ export default function Chat() {
 				</button>
 			</div>
 			{!llmOk && (
-				<p className="mt-2 text-sm text-amber-300">
+				<p className="mt-2 text-sm text-warn">
 					No LLM detected - chat is disabled until a provider appears (see
 					Settings).
 				</p>
@@ -261,7 +261,7 @@ export default function Chat() {
 					data-testid="chat-send"
 					onClick={send}
 					disabled={busy || !llmOk}
-					className="rounded-md bg-accent px-4 py-2 font-semibold text-zinc-950 disabled:opacity-40"
+					className="rounded-md bg-accent px-4 py-2 font-semibold text-ink disabled:opacity-40"
 				>
 					Send
 				</button>

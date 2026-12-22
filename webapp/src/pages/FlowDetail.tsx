@@ -111,7 +111,7 @@ export default function FlowDetail() {
 						{flow.description}
 					</p>
 					{blocked && (
-						<p className="mt-2 text-sm text-amber-300">
+						<p className="mt-2 text-sm text-warn">
 							Blocked: {flow.blocked_reason}
 						</p>
 					)}
@@ -122,7 +122,7 @@ export default function FlowDetail() {
 						data-testid="flow-run"
 						onClick={runFlow}
 						disabled={busy || blocked}
-						className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-40"
+						className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
 					>
 						{busy ? "Starting..." : "Run flow"}
 					</button>
@@ -135,7 +135,7 @@ export default function FlowDetail() {
 					<button
 						type="button"
 						onClick={removeFlow}
-						className="rounded-md bg-raised px-4 py-2 text-sm text-red-300"
+						className="rounded-md bg-raised px-4 py-2 text-sm text-fail"
 					>
 						Delete
 					</button>

@@ -22,10 +22,10 @@ export default function Logs() {
 	}, []);
 	return (
 		<div data-testid="logs-page">
-			<h1 className="text-2xl font-bold">Logs</h1>
+			<h1 className="text-4xl font-semibold tracking-[-0.03em]">Logs</h1>
 			{loading && <p className="mt-2 text-sm text-muted">Loading logs...</p>}
 			{failed && (
-				<p className="mt-2 text-sm text-amber-300">
+				<p className="mt-2 text-sm text-warn">
 					Backend unreachable - start it and retry.
 				</p>
 			)}
