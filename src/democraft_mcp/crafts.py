@@ -1355,7 +1355,7 @@ APPS: tuple[CraftApp, ...] = (
                 "Demo 2: Headless surgery-app scaffold",
                 "Initializes a Medical & Dental Surgery Clinic app from the surgery "
                 "blueprint into a temp workspace: manifest, egui viewer, README, "
-                "SQLite file with seeded tables — verified file by file.",
+                "SQLite file with seeded tables - verified file by file.",
                 "",
                 "cli",
                 live=True,
@@ -1405,7 +1405,7 @@ APPS: tuple[CraftApp, ...] = (
                 "stripe-reconcile-sim",
                 "Demo 2: Stripe billing mirror reconcile on recorded fixtures",
                 "Syncs recorded Stripe fixtures into a scratch billing DB, then "
-                "reconciles against a drifted set — no network, no keys.",
+                "reconciles against a drifted set - no network, no keys.",
                 "",
                 "cli",
                 live=False,

@@ -8,7 +8,7 @@ independently and has an acceptance test that can be run, not argued.
 generative verbs in the CLIs, no silent installs, no demos that succeed when the
 engine failed.
 
-## Phase 1 — Adapter contract (next)
+## Phase 1 - Adapter contract (next)
 
 Today each app is a registry entry with ad-hoc branches. Make the adapter an
 interface every surface consumes.
@@ -25,7 +25,7 @@ interface every surface consumes.
 with no `if app == ...` in the API, webapp or MCP layers; contract tests pass
 with all apps absent.
 
-## Phase 2 — Job engine
+## Phase 2 - Job engine
 
 **Status: implemented 2026-10-20** (`src/democraft_mcp/jobs.py`). Bounded pool
 (two workers), per-job run dir under `outbox/<app>/<demo>/jobs/<id>/`, `job.json`
@@ -45,7 +45,7 @@ Demos are synchronous subprocess calls. Real work needs a queue.
 cancelled job leaves no partial artifact claimed as complete; every manifest
 reconstructs which CLI, params and model produced the output.
 
-## Phase 3 — Webapp surfaces
+## Phase 3 - Webapp surfaces
 
 - Per-app pages generated from `commands()` (the CLIs already publish their
   catalogs): a form per operation, validation, real run, artifact preview.
@@ -57,7 +57,7 @@ reconstructs which CLI, params and model produced the output.
 without the page knowing app-specific code; every displayed number traces to a
 manifest.
 
-## Phase 4 — The book pipeline (first product)
+## Phase 4 - The book pipeline (first product)
 
 The on-hyperart print build is the proof case: pandoc → styled DOCX →
 DesignCraft `file.place` (autoflow) → heads/folios/TOC/plates → PDF.
@@ -71,7 +71,7 @@ DesignCraft `file.place` (autoflow) → heads/folios/TOC/plates → PDF.
 **Acceptance:** rebuilding on-hyperart from the webapp reproduces the CLI build
 page-for-page; the job manifest names every source chapter and plate.
 
-## Phase 5 — Fleet handoffs
+## Phase 5 - Fleet handoffs
 
 Hands-in: Calibre covers/metadata, Google Docs exports, arXiv papers, search
 results. Hands-out: deliverables into a repo, Calibre `add`/`add_format`, Drive.
@@ -80,7 +80,7 @@ Every handoff writes a provenance record; no silent mutation of a library.
 **Acceptance:** a book built in Phase 4 lands in Calibre with both formats and a
 manifest linking chapters to the PDF pages they became.
 
-## Phase 6 — Packaging and ops
+## Phase 6 - Packaging and ops
 
 - MCPB audit clean; prompts 3-4-100 parity; shim migration for the pack script.
 - Ports registered (done 2026-10-19); `just ci` green on a clean clone.
