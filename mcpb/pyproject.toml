@@ -5,7 +5,7 @@
 # Keep in step with [project].dependencies in the repo-root pyproject.toml.
 [project]
 name = "democraft-mcp-bundle"
-version = "0.6.0"
+version = "0.7.0"
 requires-python = ">=3.11"
 dependencies = [
     "fastmcp>=3.4.4,<4",
@@ -15,6 +15,8 @@ dependencies = [
     "pydantic>=2.7",
     "httpx>=0.27",
     "pillow>=13.0.0",
+    # The window tours (extra `gui` in the repo root).
+    "pywinauto>=0.6.9; sys_platform == 'win32'",
 ]
 
 [tool.uv]
