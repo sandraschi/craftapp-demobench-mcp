@@ -59,6 +59,7 @@ class Demo:
     topics: tuple[str, ...] = ()  # combobox choices; empty = free text only
     topic_prompt: str = ""  # {topic} template used when a topic is picked; else ai_prompt
     live: bool = False  # worth watching step by step ("hands-in")
+    tour: bool = False  # drives the app's own window, so it opens one by itself
     added: str = ""  # ISO date the demo shipped, for the webapp's "new" markers
 
 
@@ -1444,15 +1445,36 @@ APPS: tuple[CraftApp, ...] = (
         (
             Demo(
                 "gui-tour",
-                "Demo 1: Watch the real window work",
-                "Opens DevCraft and drives its own window step by step: two nav tabs, Refresh "
-                "fleet, a typed todo (not saved), the File menu and the light/dark toggle, "
-                "each found by automation id, with a screenshot per step. Nothing is saved. "
-                "No AI step. It opens its own window and takes the foreground itself, so it "
-                "is not on the Hands-in page.",
+                "Demo 1: Tour of the window: a fleet as a night sky",
+                "Opens DevCraft and drives its own window: Today with a typed todo, the Week, and "
+                "the Graphs page, where every checkout is a star to group, replay and search. "
+                "Each control is found by automation id. Nothing is saved. No AI step.",
                 "",
                 "cli",
+                tour=True,
                 added="2026-12-14",
+            ),
+        ),
+        family="community",
+        maker="sandraschi",
+    ),
+    CraftApp(
+        "smb",
+        "SMBCraft",
+        "smbcraft-mcp.exe",
+        "Small-business back office: invoices, books, time, team and workflows in one window.",
+        (
+            Demo(
+                "gui-tour",
+                "Demo 1: Tour of the window: an empty company to a running one",
+                "Opens SMBCraft on a throwaway profile, picks the demo company, walks through "
+                "invoices, timesheet and workflows, searches from the command palette and changes "
+                "skin and layout. Each control is found by automation id. Your own company is "
+                "never opened. No AI step.",
+                "",
+                "cli",
+                tour=True,
+                added="2026-12-24",
             ),
         ),
         family="community",
@@ -1952,13 +1974,22 @@ HERO: dict[str, dict[str, object]] = {
     "dev": {
         "clone_of": "Developer dashboards (GitHub Desktop plus a process monitor)",
         "description": "Cockpit for a fleet of repos and coding agents: checkouts, git, "
-        "Docker, processes, claims and todos in one egui window. This demo is the first to "
-        "drive a window, not an engine.",
+        "Docker, processes, claims and todos in one egui window. This demo drives the window, "
+        "not an engine.",
         "gaps": (
-            "Only controls with an automation id can be found reliably; most buttons inside "
-            "the other views have none yet",
+            "Only controls with an automation id can be found reliably; outside Today and "
+            "Graphs most buttons have none yet",
             "The tour needs the desktop window and the GUI extra (pywinauto); it cannot run "
             "headless",
+        ),
+    },
+    "smb": {
+        "clone_of": "Odoo / Lexware for small companies",
+        "description": "A small company's back office in one egui window: 19 crafts from "
+        "invoicing and bookkeeping to time, hiring and workflows, on local databases.",
+        "gaps": (
+            "Only the shell has automation ids so far; the controls inside a page do not",
+            "The BillCraft and BuchCraft pages work in EUR with Austrian VAT only",
         ),
     },
     "synth": {
@@ -2422,15 +2453,8 @@ def run_demo(
     ):
         (run_dir / "brief.md").write_text(ai["text"][:4000], encoding="utf-8")
 
-    def do_with(
-        exe: Path, argv: list[str], timeout_s: int = CLI_TIMEOUT_S, keep_stdout: int = 6000
-    ) -> dict:
-        """One reported CLI step for any app's binary (recipes chain apps)."""
-        if should_cancel and should_cancel():
-            raise DemoCancelled()
-        res = cli_run(exe, argv, run_dir, timeout_s=timeout_s, keep_stdout=keep_stdout)
-        if exe != app.cli_path:
-            res["app"] = exe.stem.replace("-cli", "")
+    def record(res: dict) -> dict:
+        """Log one finished step with the files it left behind."""
         steps.append(res)
         made = [
             f
@@ -2447,7 +2471,7 @@ def run_demo(
             on_step(
                 {
                     "kind": "step",
-                    "argv": argv,
+                    "argv": res.get("argv") or [],
                     "success": bool(res.get("success")),
                     "returncode": res.get("returncode"),
                     "ms": res.get("ms"),
@@ -2459,8 +2483,34 @@ def run_demo(
             )
         return res
 
+    def do_with(
+        exe: Path, argv: list[str], timeout_s: int = CLI_TIMEOUT_S, keep_stdout: int = 6000
+    ) -> dict:
+        """One reported CLI step for any app's binary (recipes chain apps)."""
+        if should_cancel and should_cancel():
+            raise DemoCancelled()
+        res = cli_run(exe, argv, run_dir, timeout_s=timeout_s, keep_stdout=keep_stdout)
+        if exe != app.cli_path:
+            res["app"] = exe.stem.replace("-cli", "")
+        return record(res)
+
     def do(argv: list[str]) -> dict:
         return do_with(app.cli_path, argv)
+
+    def record_gui(step) -> None:
+        """A window tour's step, in the same shape as a CLI step."""
+        if should_cancel and should_cancel():
+            raise DemoCancelled()
+        record(
+            {
+                "argv": [step.say or step.action, step.detail],
+                "success": step.ok,
+                "returncode": 0 if step.ok else 1,
+                "ms": step.ms,
+                "note": f"{step.action} {step.target} (found by {step.found_by})",
+                "stderr": "" if step.ok else step.detail,
+            }
+        )
 
     def _close(res: dict) -> dict:
         """Record the outcome and hand it back with everything that was produced."""
@@ -2494,6 +2544,7 @@ def run_demo(
                 program_files=PROGRAM_FILES,
                 model=model,
                 focus=focus,
+                log_step=record_gui,
             )
         )
         if early is not None:
@@ -3284,7 +3335,7 @@ def run_demo(
         if paras:
             import json as _json
 
-            argv = ["run", "--template", "Report"]
+            argv = ["run", "--template", "report"]
             for para in paras[:12]:
                 argv += ["--cmd", f"text.insert={_json.dumps({'text': para[:2000]})}"]
                 argv += ["--cmd", "text.newParagraph={}"]

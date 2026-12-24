@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
 import pytest
 
 from democraft_mcp import gui_stepper as gs
-from democraft_mcp import recipes
-from democraft_mcp.crafts import BY_KEY
+from democraft_mcp import gui_tours, recipes
+from democraft_mcp.crafts import BY_KEY, run_demo
 
 
 def test_gui_exe_for_maps_cli_and_mcp_names():
@@ -48,7 +49,7 @@ def test_dev_tour_reports_missing_window(tmp_path):
         inputs=[],
         program_files=tmp_path,
     )
-    res = recipes.dev_gui_tour(ctx)
+    res = gui_tours.dev_gui_tour(ctx)
     assert res and res["success"] is False and res["error_type"] == "wrappee_missing"
 
 
@@ -69,29 +70,71 @@ def test_dev_tour_reports_missing_driver(tmp_path, monkeypatch):
         inputs=[],
         program_files=tmp_path,
     )
-    res = recipes.dev_gui_tour(ctx)
+    res = gui_tours.dev_gui_tour(ctx)
     assert res and res["error_type"] == "gui_driver_missing"
     assert "uv sync --extra gui" in res["recovery"]
 
 
+def test_the_window_may_be_called_app(tmp_path):
+    cli = tmp_path / "smbcraft-mcp.exe"
+    assert gs.gui_exe_for(cli).name == "smbcraft.exe"
+    (tmp_path / "smbcraft-app.exe").write_bytes(b"")
+    assert gs.gui_exe_for(cli).name == "smbcraft-app.exe"
+
+
+def test_a_failed_launch_closes_the_app(tmp_path, monkeypatch):
+    closed = []
+
+    class Proc:
+        def __init__(self, *a, **k):
+            pass
+
+        poll = staticmethod(lambda: None)
+        terminate = staticmethod(lambda: closed.append(True))
+        wait = staticmethod(lambda timeout: 0)
+
+    def no_window(self):
+        raise gs.GuiStepFailed("no window")
+
+    monkeypatch.setattr(gs, "require_driver", lambda: None)
+    monkeypatch.setattr(gs.subprocess, "Popen", Proc)
+    monkeypatch.setattr(gs.GuiSession, "_attach", no_window)
+    seen = []
+    session = gs.GuiSession(tmp_path / "x.exe", tmp_path, "X", on_step=seen.append)
+    with pytest.raises(gs.GuiStepFailed), session:
+        pass
+    assert closed == [True]
+    assert [(s.action, s.ok, s.say) for s in seen] == [("launch", False, "Open the app")]
+
+
+def test_a_tour_counts_as_a_run_and_keeps_its_steps(tmp_path, monkeypatch):
+    """Window steps are not CLI calls; a tour must still not be reported as `not_run`."""
+    if not BY_KEY["dev"].installed():
+        pytest.skip("DevCraft is not installed")
+
+    def walk(ctx):
+        (ctx.run_dir / "01-today.png").write_bytes(b"x" * 600)
+        ctx.log_step(gs.Step(1, "click", "nav.0", "id", True, "invoke", ms=5, say="Open Today"))
+
+    monkeypatch.setitem(recipes.RECIPES, ("dev", "gui-tour"), walk)
+    res = run_demo("dev", "gui-tour", tmp_path, model="none")
+    assert res["success"] is True, res["message"]
+    saved = json.loads((tmp_path / "dev" / "gui-tour" / "run.json").read_text("utf-8"))
+    (step,) = saved["steps"]
+    assert step["argv"] == ["Open Today", "invoke"]
+    assert step["files"] == ["01-today.png"]
+
+
+@pytest.mark.parametrize("app", ["dev", "smb"])
 @pytest.mark.skipif(
-    os.getenv("DEMOCRAFT_GUI_TESTS") != "1" or not BY_KEY["dev"].installed(),
+    os.getenv("DEMOCRAFT_GUI_TESTS") != "1",
     reason="opens a real window and takes the foreground: set DEMOCRAFT_GUI_TESTS=1",
 )
-def test_dev_gui_tour_drives_the_real_window(tmp_path):
-    from democraft_mcp.crafts import PROGRAM_FILES, cli_run
-
-    ctx = recipes.RunCtx(
-        app_key="dev",
-        cli=BY_KEY["dev"].cli_path,
-        run_dir=tmp_path,
-        topic="",
-        ai={},
-        do_with=lambda exe, argv, **kw: cli_run(exe, argv, tmp_path, **kw),
-        inputs=[],
-        program_files=PROGRAM_FILES,
-    )
-    res = recipes.dev_gui_tour(ctx)
-    assert res is None, res
-    assert (tmp_path / "gui-report.md").is_file()
-    assert list(tmp_path.glob("*.png"))
+def test_tour_drives_the_real_window(tmp_path, app):
+    if not BY_KEY[app].installed():
+        pytest.skip(f"{app} is not installed")
+    res = run_demo(app, "gui-tour", tmp_path, model="none")
+    assert res["success"] is True, res["message"]
+    run_dir = tmp_path / app / "gui-tour"
+    assert (run_dir / "gui-report.md").is_file()
+    assert list(run_dir.glob("*.png"))

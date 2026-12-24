@@ -49,6 +49,8 @@ export interface CraftDemo {
 	requires: string;
 	topics?: string[];
 	live?: boolean;
+	/** Drives the app's own window and opens it by itself. */
+	tour?: boolean;
 	/** ISO date the demo shipped; empty for the original set. */
 	added?: string;
 }

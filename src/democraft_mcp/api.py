@@ -225,6 +225,7 @@ def create_app(outbox: Path | None = None) -> FastAPI:
                             "requires": d.requires,
                             "topics": list(d.topics),
                             "live": d.live,
+                            "tour": d.tour,
                             "added": d.added,
                         }
                         for d in a.demos

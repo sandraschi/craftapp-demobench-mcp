@@ -37,7 +37,9 @@ export default function HandsIn() {
 	const live = useMemo(
 		() =>
 			apps.flatMap((a) =>
-				a.demos.filter((d) => d.live).map((d) => ({ app: a, demo: d })),
+				a.demos
+					.filter((d) => d.live || d.tour)
+					.map((d) => ({ app: a, demo: d })),
 			),
 		[apps],
 	);

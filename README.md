@@ -25,10 +25,10 @@ variants, or check a DJ key wheel against the textbook rule.
 **How it drives the apps.** Through each app's own command-line program (for example
 `filmcraft-cli.exe`), the same engine the app's window uses. Nothing is mocked, which is why the
 Craft apps do not have to be open and why every result is a real file with the engine's own log
-beside it. Except for one demo it does **not** click through an app's window. For the demos on
+beside it. Except for two demos it does **not** click through an app's window. For the demos on
 the Hands-in page it also brings the app's window to the front so you can watch it while the
-command line works, but the work itself is done by the CLI. The exception is DevCraft's
-**GUI tour** (needs `uv sync --extra gui`): it opens the real window and drives it step by step
+command line works, but the work itself is done by the CLI. The exceptions are the **GUI tours**
+of DevCraft and SMBCraft (need `uv sync --extra gui`): they open the real window and drive it step by step
 through Windows UI Automation, with a screenshot per step. Wider GUI coverage is a roadmap item,
 see [PRD.md](PRD.md).
 
@@ -139,6 +139,7 @@ app itself lists about 40 apps and the registry is the source of truth.
 | OrganCraft (community) | Hauptwerk / GrandOrgue | 1 | temperament chart | [WRAPPEE](docs/WRAPPEE.md) |
 | GameCraft (community) | GDevelop | 1 | forged game and glTF | [WRAPPEE](docs/WRAPPEE.md) |
 | DevCraft (community) | developer dashboards | 1 | GUI tour: drives the real window | [WRAPPEE](docs/WRAPPEE.md) |
+| SMBCraft (community) | small-business back office | 1 | GUI tour of the demo company, in a throwaway profile | [WRAPPEE](docs/WRAPPEE.md) |
 
 Full catalog and the demo contract: [docs/apps/README.md](docs/apps/README.md).
 

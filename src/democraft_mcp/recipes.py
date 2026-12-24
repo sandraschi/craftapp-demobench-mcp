@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import better_demos, covers, grid_macros, paths, real_demos
+from . import better_demos, covers, grid_macros, gui_stepper, gui_tours, paths, real_demos
 from .texture_demo import godot_prop, godot_prop_ai
 from .vba_demo import TABLE_NOTE
 from .windows import SolidCraftLiveClient, VectorCraftLiveClient, open_file_in_gui
@@ -48,6 +48,7 @@ class RunCtx:
     program_files: Path
     model: str = ""
     focus: bool = False
+    log_step: Callable[[gui_stepper.Step], None] | None = None
 
     def do(self, argv: list[str], **kw) -> dict:
         return self.do_with(self.cli, argv, **kw)
@@ -3253,90 +3254,8 @@ def dj_camelot_wheel(ctx: RunCtx) -> dict | None:
     return None
 
 
-# --------------------------------------------------------------------------- dev (GUI)
-
-
-def dev_gui_tour(ctx: RunCtx) -> dict | None:
-    """DevCraft Demo 1: open the real window and drive it, step by step, by automation id.
-
-    Nothing is saved: the todo field is typed into and cleared, the theme is toggled and put
-    back, the File menu is opened and closed, two nav tabs are visited. A step that does not
-    do what it should stops the run and is reported as a failure.
-    """
-    from . import gui_stepper as gs
-
-    exe = gs.gui_exe_for(ctx.cli)
-    if not exe.is_file():
-        return _missing("DevCraft window", exe)
-    try:
-        gs.require_driver()
-    except gs.GuiDriverMissing as e:
-        return {
-            "success": False,
-            "message": str(e),
-            "error_type": "gui_driver_missing",
-            "recovery": "Run: uv sync --extra gui",
-        }
-    failure = None
-    with gs.GuiSession(exe, ctx.run_dir, "DevCraft") as g:
-        try:
-            # A fresh start shows the welcome overlay (the kanban sits behind it). Leave it by
-            # id; the text is only the fallback for DevCraft builds from before the ids.
-            g.click(
-                aid="welcome.enter_workspace",
-                text="Enter Workspace ->",
-                ctype=gs.BUTTON,
-                optional=True,
-            )
-            g.shot("launched")
-            g.click(aid="nav.2", ctype=gs.TAB)
-            g.expect_selected("nav.2")
-            g.shot("checkouts-tab")
-            g.click(aid="nav.0", ctype=gs.TAB)
-            g.expect_selected("nav.0")
-            g.click(aid="devcraft.refresh_fleet", text="Refresh fleet", ctype=gs.BUTTON)
-            g.shot("after-refresh")
-            typed = "Typed by the demobench - not saved"
-            g.type_text("devcraft.todo_input", typed)
-            g.shot("todo-typed")
-            g.type_text("devcraft.todo_input", "")
-            g.click(aid="file", ctype=gs.BUTTON)
-            g.expect_ids(["action.shell.quit", "action.shell.open_db", "run.devcraft_refresh"])
-            g.shot("file-menu")
-            g.press("{ESC}")
-            # The theme button lives in the status bar, which the user can hide (a persisted
-            # setting). The tour never changes that setting: with the bar hidden it skips the
-            # check and says so in the report.
-            if g.has("shell.theme_toggle"):
-                before = g.label_of("shell.theme_toggle")
-                g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
-                _, flipped = g.expect_label("shell.theme_toggle", differs_from=before)
-                g.shot(
-                    f"theme-button-reads-{flipped.lower()}"
-                )  # the Baroque skin stays dark either way
-                g.click(aid="shell.theme_toggle", ctype=gs.BUTTON)
-                g.expect_label("shell.theme_toggle", equals=before)
-            else:
-                g.skip("theme toggle", "shell.theme_toggle", "status bar is hidden in this profile")
-            g.shot("restored")
-        except gs.GuiStepFailed as e:
-            failure = str(e)
-        note = (
-            "The real DevCraft window was driven through Windows UI Automation. Controls were "
-            "found by automation id first, by visible text only as a fallback. Nothing was saved."
-        )
-        g.write_report("DevCraft GUI tour", note)
-    if failure:
-        return {
-            "success": False,
-            "message": failure,
-            "error_type": "gui_step_failed",
-            "recovery": "See gui-report.md for the step table and the last screenshot.",
-        }
-    return None
-
-
 RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
+    **gui_tours.TOURS,
     **real_demos.REAL,
     **better_demos.BETTER,
     ("design", "print-spread"): design_print_spread,
@@ -3383,7 +3302,6 @@ RECIPES: dict[tuple[str, str], Callable[[RunCtx], dict | None]] = {
     ("money", "stripe-reconcile-sim"): money_stripe_reconcile_sim,
     ("app", "scaffold-smoke"): app_scaffold_smoke,
     ("dj", "camelot-wheel"): dj_camelot_wheel,
-    ("dev", "gui-tour"): dev_gui_tour,
     ("synth", "acid-render"): synth_acid_render,
     ("organ", "temperament-compare"): organ_temperament_compare,
     ("game", "forge-and-export"): game_forge_and_export,

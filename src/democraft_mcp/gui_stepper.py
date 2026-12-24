@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,7 @@ class Step:
     detail: str
     shot: str = ""
     ms: int = 0
+    say: str = ""  # the step in plain words, for people
 
 
 def gui_exe_for(cli_path: Path) -> Path:
@@ -52,7 +54,10 @@ def gui_exe_for(cli_path: Path) -> Path:
     name = cli_path.name
     for suffix in ("-cli.exe", "-mcp.exe"):
         if name.lower().endswith(suffix):
-            return cli_path.with_name(name[: -len(suffix)] + ".exe")
+            gui = cli_path.with_name(name[: -len(suffix)] + ".exe")
+            # SMBCraft calls its window `smbcraft-app.exe`.
+            spelled = cli_path.with_name(name[: -len(suffix)] + "-app.exe")
+            return spelled if spelled.is_file() and not gui.is_file() else gui
     return cli_path
 
 
@@ -109,12 +114,18 @@ class GuiSession:
         title: str,
         startup_s: float = 30.0,
         settle_s: float = 0.8,
+        args: tuple[str, ...] = (),
+        env: dict[str, str] | None = None,
+        on_step: Callable[[Step], None] | None = None,
     ) -> None:
         self.exe = exe
         self.run_dir = run_dir
         self.title = title
         self.startup_s = startup_s
         self.settle_s = settle_s
+        self.args = args
+        self.env = env
+        self.on_step = on_step
         self.steps: list[Step] = []
         self._proc: subprocess.Popen | None = None
         # pywinauto builds its objects at run time, so there is no static type to name.
@@ -129,13 +140,20 @@ class GuiSession:
         _dpi_aware()
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self._proc = subprocess.Popen(  # noqa: S603 - absolute path, no shell
-            [str(self.exe)],
+            [str(self.exe), *self.args],
             cwd=str(self.exe.parent),
+            env=self.env,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        self._step("launch", self.exe.name, "-", self._attach, wait_after=False)
+        try:
+            self._step(
+                "launch", self.exe.name, "-", self._attach, wait_after=False, say="Open the app"
+            )
+        except BaseException:
+            self.__exit__()  # `with` does not clean up when entering fails
+            raise
         return self
 
     def __exit__(self, *exc) -> None:
@@ -149,6 +167,10 @@ class GuiSession:
 
     def _attach(self) -> tuple[str, str]:
         from pywinauto import Application
+        from pywinauto.controls.uiawrapper import UIAWrapper
+        from pywinauto.uia_element_info import UIAElementInfo
+
+        from . import windows
 
         proc = self._proc
         if proc is None:
@@ -159,12 +181,18 @@ class GuiSession:
             if proc.poll() is not None:
                 raise GuiStepFailed(f"{self.exe.name} exited with code {proc.returncode}")
             try:
-                app = Application(backend="uia").connect(process=proc.pid, timeout=2)
-                spec = app.window(title_re=f"^{self.title}")
-                win = spec.wrapper_object()
-                if not win.is_visible():
-                    raise RuntimeError("window exists but is not visible yet")
-                self.spec = spec
+                # By window handle. Searching from the desktop asks every other program, and one
+                # that is too busy to answer would hang the tour.
+                mine = [
+                    (hwnd, title, area)
+                    for hwnd, pid, title, area in windows.all_windows()
+                    if pid == proc.pid and title.startswith(self.title)
+                ]
+                hwnd = windows.pick_main_window(mine)
+                if hwnd is None:
+                    raise RuntimeError("no visible window yet")
+                win = UIAWrapper(UIAElementInfo(hwnd))
+                self.spec = Application(backend="uia").connect(handle=hwnd).window(handle=hwnd)
                 self.win = win
                 # A window larger than the screen would be clipped in every screenshot.
                 import ctypes
@@ -179,7 +207,16 @@ class GuiSession:
 
     # ------------------------------------------------------------------ plumbing
 
-    def _step(self, action: str, target: str, found: str, fn, wait_after: bool = True) -> Step:
+    def _step(
+        self,
+        action: str,
+        target: str,
+        found: str,
+        fn,
+        wait_after: bool = True,
+        say: str = "",
+        shot: str = "",
+    ) -> Step:
         n = len(self.steps) + 1
         t0 = time.monotonic()
         try:
@@ -192,7 +229,10 @@ class GuiSession:
         if ok and wait_after:
             time.sleep(self.settle_s)
         step = Step(n, action, target, found_by, ok, detail, ms=int((time.monotonic() - t0) * 1000))
+        step.say, step.shot = say, shot if ok else ""
         self.steps.append(step)
+        if self.on_step:
+            self.on_step(step)
         if not ok:
             raise GuiStepFailed(f"step {n} ({action} {target}): {detail}")
         return step
@@ -253,24 +293,24 @@ class GuiSession:
 
     # ------------------------------------------------------------------ actions
 
-    def shot(self, name: str) -> Step:
+    def shot(self, name: str, settle: float = 0.3) -> Step:
         """Screenshot of the window, saved beside the report."""
 
         file = f"{len(self.steps) + 1:02d}-{name}.png"
 
         def run():
-            from PIL import ImageGrab
+            from .windows import capture_window
 
             self._front()
-            time.sleep(0.3)
-            r = self.win.rectangle()
-            img = ImageGrab.grab(bbox=(r.left, r.top, r.right, r.bottom), all_screens=True)
+            time.sleep(settle)
+            img = capture_window(int(self.win.handle))
+            if img is None:
+                raise GuiStepFailed("Windows gave no picture of the window")
             img.save(self.run_dir / file)
             return "-", f"{img.width}x{img.height} px -> {file}"
 
-        step = self._step("screenshot", name, "-", run, wait_after=False)
-        step.shot = file
-        return step
+        said = f"Look: {name.replace('-', ' ')}"
+        return self._step("screenshot", name, "-", run, wait_after=False, say=said, shot=file)
 
     def click(
         self,
@@ -278,6 +318,7 @@ class GuiSession:
         text: str | None = None,
         ctype: str | None = None,
         optional: bool = False,
+        say: str = "",
     ) -> Step:
         """Click a control. With `optional`, a control that is not there is a pass (a first-run
         dialog that is not showing, say); anything else that goes wrong still fails."""
@@ -300,15 +341,19 @@ class GuiSession:
                         ctrl.iface_toggle.Toggle()
                     else:
                         self._front()
+                        # Scrolled away: a mouse click there would hit something else.
+                        spot, win = ctrl.rectangle().mid_point(), self.win.rectangle()
+                        if not (win.left < spot.x < win.right and win.top < spot.y < win.bottom):
+                            break
                         ctrl.click_input()
                     return how, f"{method} on '{ctrl.window_text()}'"
                 except Exception:  # noqa: BLE001 - try the next pattern
                     continue
-            raise GuiStepFailed("control offers no invoke, select or click")
+            raise GuiStepFailed("control offers no invoke or select, or it is scrolled out of view")
 
-        return self._step("click", aid or text or "?", "id" if aid else "text", run)
+        return self._step("click", aid or text or "?", "id" if aid else "text", run, say=say)
 
-    def type_text(self, aid: str, value: str, text: str | None = None) -> Step:
+    def type_text(self, aid: str, value: str, text: str | None = None, say: str = "") -> Step:
         def run():
             ctrl, how = self._find(aid, text, EDIT)
             ctrl.set_edit_text(value)
@@ -322,7 +367,7 @@ class GuiSession:
                 raise GuiStepFailed(f"typed {value!r} but the field holds {got!r}")
             return how, f"field holds {value!r}" if value else "field cleared"
 
-        return self._step("type", aid, "id", run)
+        return self._step("type", aid, "id", run, say=say)
 
     def expect_selected(self, aid: str, selected: bool = True, ctype: str = TAB) -> Step:
         def run():
@@ -338,15 +383,31 @@ class GuiSession:
         return self._step("expect selected", aid, "id", run, wait_after=False)
 
     def expect_label(
-        self, aid: str, differs_from: str | None = None, equals: str | None = None
+        self,
+        aid: str,
+        differs_from: str | None = None,
+        equals: str | None = None,
+        within: float = 1.5,
+        contains: str | None = None,
     ) -> tuple[Step, str]:
         out = {}
 
         def run():
-            ctrl, how = self._find(aid, None, None)
-            label = ctrl.window_text()
+            deadline = time.monotonic() + within
+            while True:
+                ctrl, how = self._find(aid, None, None)
+                label = ctrl.window_text()
+                if contains is not None:
+                    right = contains in label
+                else:
+                    right = label == equals if equals is not None else label != differs_from
+                if right or time.monotonic() > deadline:
+                    break
+                time.sleep(0.2)
             if equals is not None and label != equals:
                 raise GuiStepFailed(f"label is {label!r}, expected {equals!r}")
+            if contains is not None and contains not in label:
+                raise GuiStepFailed(f"label is {label!r}, expected {contains!r} in it")
             if differs_from is not None and label == differs_from:
                 raise GuiStepFailed(f"label is still {label!r}")
             out["label"] = label
@@ -363,6 +424,8 @@ class GuiSession:
         """Log a step that was deliberately not run, so the report shows the gap."""
         step = Step(len(self.steps) + 1, action, target, "-", True, f"skipped: {reason}")
         self.steps.append(step)
+        if self.on_step:
+            self.on_step(step)
         return step
 
     def has(self, aid: str) -> bool:
@@ -371,6 +434,15 @@ class GuiSession:
             return self._fast_find(aid, None, None) is not None
         except Exception:  # noqa: BLE001 - treat a failed lookup as absent
             return False
+
+    def wait_for(self, aid: str, within: float = 6.0) -> bool:
+        """True as soon as a control with this id shows up."""
+        deadline = time.monotonic() + within
+        while time.monotonic() < deadline:
+            if self.has(aid):
+                return True
+            time.sleep(0.3)
+        return False
 
     def expect_ids(self, wanted: list[str]) -> Step:
         """Every id in `wanted` is present in the window's UI Automation tree right now."""
@@ -384,7 +456,7 @@ class GuiSession:
 
         return self._step("expect ids", ", ".join(wanted), "id", run, wait_after=False)
 
-    def press(self, keys: str) -> Step:
+    def press(self, keys: str, say: str = "") -> Step:
         def run():
             from pywinauto.keyboard import send_keys
 
@@ -392,7 +464,7 @@ class GuiSession:
             send_keys(keys)
             return "-", f"sent {keys}"
 
-        return self._step("keys", keys, "-", run)
+        return self._step("keys", keys, "-", run, say=say)
 
     # ------------------------------------------------------------------ output
 

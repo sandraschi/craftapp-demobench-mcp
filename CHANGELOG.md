@@ -1,5 +1,15 @@
 # CHANGELOG.md
 
+## Unreleased
+
+- **Window tours for DevCraft and SMBCraft.** Real windows, driven through Windows UI Automation, a caption and a check per step. DevCraft: Today, Week, the night sky (grouped, replayed over half a year, searched) and the File menu. SMBCraft: first run, a filled demo company, invoices, timesheet, workflows, the command palette, skins and the rail layout.
+- SMBCraft's tour works in a throwaway profile that is deleted afterwards, so it never touches your books, not even through environment variables that name a real database. DevCraft's tour shows your own fleet and saves nothing.
+- Tours play in Hands-in like the other demos, step by step.
+- **Screenshots show only the app.** They used to be cut from the screen, so a notification popping up over the window ended up in the picture.
+- Fixed: a tour could hang at launch while some other program on the desktop was not answering.
+- Fixed: the WordCraft report demo works with WordCraft 0.22, which spells its template names in lower case.
+- Fixed: a tour's steps were not counted as steps of the run.
+
 ## 0.6.0 (2026-12-23, the gallery)
 
 - **New web UI, built around the pictures.** The front page is a gallery of real output with a filter by maker. A failed demo gets a red tile that says why; runs without a picture are listed below. A slim top bar replaces the sidebar.

@@ -24,6 +24,7 @@ import json
 import os
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -96,7 +97,7 @@ def _pid_image(pid: int) -> str | None:
         _kernel32.CloseHandle(handle)
 
 
-def _all_windows() -> list[tuple[int, int, str, int]]:
+def all_windows() -> list[tuple[int, int, str, int]]:
     """Visible top-level windows: (hwnd, pid, title, area)."""
     found: list[tuple[int, int, str, int]] = []
 
@@ -118,12 +119,56 @@ def _all_windows() -> list[tuple[int, int, str, int]]:
     return found
 
 
+def capture_window(hwnd: int):
+    """A picture of one window, drawn by the window manager itself.
+
+    Unlike a grab of the screen it never shows what lies on top: another program, or a
+    notification with someone's message in it. None when Windows cannot provide it.
+    """
+    from PIL import Image
+
+    gdi = ctypes.WinDLL("gdi32")
+    for call in (_user32.GetWindowDC, gdi.CreateCompatibleDC, gdi.CreateCompatibleBitmap):
+        call.restype = ctypes.c_void_p
+    gdi.SelectObject.restype = ctypes.c_void_p
+    outer, frame = wintypes.RECT(), wintypes.RECT()
+    if not _user32.GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(outer)):
+        return None
+    width, height = outer.right - outer.left, outer.bottom - outer.top
+    if width <= 0 or height <= 0:
+        return None
+    window_dc = ctypes.c_void_p(_user32.GetWindowDC(wintypes.HWND(hwnd)))
+    memory = ctypes.c_void_p(gdi.CreateCompatibleDC(window_dc))
+    bitmap = ctypes.c_void_p(gdi.CreateCompatibleBitmap(window_dc, width, height))
+    before = ctypes.c_void_p(gdi.SelectObject(memory, bitmap))
+    try:
+        # 2 = PW_RENDERFULLCONTENT: include what the GPU drew.
+        drawn = _user32.PrintWindow(wintypes.HWND(hwnd), memory, 2)
+        header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
+        pixels = ctypes.create_string_buffer(width * height * 4)
+        gdi.SelectObject(memory, before)
+        rows = gdi.GetDIBits(memory, bitmap, 0, height, pixels, header, 0)
+    finally:
+        gdi.DeleteObject(bitmap)
+        gdi.DeleteDC(memory)
+        _user32.ReleaseDC(wintypes.HWND(hwnd), window_dc)
+    if not drawn or not rows:
+        return None
+    image = Image.frombuffer("RGB", (width, height), pixels.raw, "raw", "BGRX", 0, 1).copy()
+    # A maximised window has an invisible border around what people see (9 = visible bounds).
+    dwm = ctypes.WinDLL("dwmapi")
+    if dwm.DwmGetWindowAttribute(wintypes.HWND(hwnd), 9, ctypes.byref(frame), 16) == 0:
+        edges = (frame.left - outer.left, frame.top - outer.top)
+        image = image.crop((*edges, frame.right - outer.left, frame.bottom - outer.top))
+    return image if image.getbbox() else None
+
+
 def _find_window(exe: Path) -> tuple[int, int, str] | None:
     """The app's main window, matched by the owning process image name."""
     rows: list[tuple[int, int, str, int]] = []
     pid_seen: dict[int, str | None] = {}
     target = exe.name.lower()
-    for hwnd, pid, title, area in _all_windows():
+    for hwnd, pid, title, area in all_windows():
         if pid not in pid_seen:
             pid_seen[pid] = _pid_image(pid)
         image = pid_seen[pid]

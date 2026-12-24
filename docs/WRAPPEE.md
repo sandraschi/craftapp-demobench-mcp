@@ -51,7 +51,8 @@ command catalog, an MCP server). democraft treats them exactly like the core app
 | SynthCraft | Modular synth: patches, offline WAV render, spectrum analysis | VCV Rack | sandraschi | `synthcraft-mcp` (CLI and MCP in one binary) |
 | OrganCraft | Pipe organ: ODF consoles, temperaments, presets, MIDI play | Hauptwerk / GrandOrgue | sandraschi | `organcraft-mcp` (CLI and MCP in one binary) |
 | GameCraft | Game forge: spec to linted Godot game, catalog, glTF export | GDevelop | sandraschi | `gamecraft-cli` from a repo build |
-| DevCraft | Fleet cockpit; the demo drives its window through UI Automation (extra `gui`) | developer dashboards | sandraschi | `devcraft.exe` and `devcraft-mcp.exe` from a release build with automation ids (2026-12-14 or later) |
+| DevCraft | Fleet cockpit; the demo drives its window through UI Automation (extra `gui`) | developer dashboards | sandraschi | `devcraft.exe` and `devcraft-mcp.exe` from a release build with automation ids (2026-12-24 or later for the night sky steps) |
+| SMBCraft | Small-business back office; the demo drives its window through UI Automation (extra `gui`) | Odoo and similar suites | sandraschi | `smbcraft-app.exe` and `smbcraft-mcp.exe` from a release build with automation ids (2026-12-24 or later) |
 
 The sandraschi members are found next to democraft in the same folder of repos (set `DEMOCRAFT_REPOS` to point elsewhere) and are built with `cargo build --release`.
 
