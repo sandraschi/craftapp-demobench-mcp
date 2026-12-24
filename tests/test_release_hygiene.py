@@ -33,9 +33,10 @@ def test_every_version_number_agrees():
 
 
 def test_bundle_declares_the_same_dependencies_as_the_repo():
-    """0.5.1 shipped a bundle without any (BUG-110)."""
+    """0.5.1 shipped a bundle without any (BUG-110). The window tours need the `gui` extra."""
+    gui = _toml("pyproject.toml")["optional-dependencies"]["gui"]
     assert sorted(_toml("mcpb/pyproject.toml")["dependencies"]) == sorted(
-        _toml("pyproject.toml")["dependencies"]
+        [*_toml("pyproject.toml")["dependencies"], *gui]
     )
 
 
